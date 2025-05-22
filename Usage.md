@@ -57,6 +57,7 @@ REST Assured is a Java DSL for simplifying testing of REST based services built 
     1. [Header Token](#csrf-header-token)
     1. [Authentication](#csrf-and-authentication)
     1. [Prioritization](#csrf-prioritization)
+    1. [Cookie Propagation](#csrf-cookie-propagation)
 1. [Multi-part form data](#multi-part-form-data)
 1. [Object Mapping](#object-mapping)
     1. [Jakarta EE](#jakarta-ee)
