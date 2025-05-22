@@ -1577,7 +1577,7 @@ Change `CsrfPrioritization.HEADER` to `CsrfPrioritization.FORM` to prioritize fo
 
 #### CSRF Cookie Propagation ###
 
-As of version 5.5.5 REST Assured automatically forward the cookies from the GET request that returns the CSRF token and applies them to the "actual" request. These cookies will also be applied to the `CookieFilter` automatically (if configured) and [SessionFilter](#session-filter) (if configured). For example:
+As of version 5.5.3, REST Assured automatically forwards the cookies from the GET request that returns the CSRF token and applies them to the "actual" request. These cookies will also be applied to the `CookieFilter` automatically (if configured) and [SessionFilter](#session-filter) (if configured). For example:
 ```java
 given().
     csrf("/login").
