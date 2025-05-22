@@ -1573,6 +1573,53 @@ given().config(RestAssuredConfig.config().csrfConfig(csrfConfig().csrfPrioritiza
 ```
 
 Change `CsrfPrioritization.HEADER` to `CsrfPrioritization.FORM` to prioritize form tokens instead.
+
+#### CSRF Cookie Propagation ###
+
+As of version 5.5.3 REST Assured automatically forward the cookies from the GET request that returns the CSRF token and apply it to the actual request. These cookies will also. be applied to the `CookieFilter` automatically (if configured) and [SessionFilter](#session-filter) (if configured). For example:
+```java
+given().
+    csrf("/login").
+    formParam("name", "My New Name").
+when().
+    post("/users/123").
+then().
+    statusCode(200);
+```
+
+Now the cookies returned from the GET request to login will be automatically applied to the POST to "/users/123".
+
+If you have a CookieFilter defined for multiple requests, the cookies returned by GET to /login will be automatically stored in the CookieFilter and used in the second request.
+
+```java
+var cookieFilter = new CookieFilter()
+given().
+        filter(cookieFilter).
+        csrf("/login").
+        formParam("name", "My New Name").
+when().
+        post("/users/123").
+then().
+        statusCode(200);
+
+given().
+        filter(cookieFilter).
+when().
+        get("/users/123").
+then().
+        statusCode(200);
+```
+
+You can disable this behavior by setting automaticallyApplyCookies to false the csrf config:
+
+```
+given().
+        config(config().csrfConfig(csrfConfig().automaticallyApplyCookies(false))).
+        csrf("/login").
+when().
+        ...
+```
+
 ## OAuth ##
 
 In order to use OAuth 1 and OAuth 2 (for query parameter signing) you need to add [Scribe](https://github.com/fernandezpablo85/scribe-java) to your classpath (if you're using version 2.1.0 or older of REST Assured then please refer to the [legacy](Usage_Legacy#OAuth) documentation). In Maven you can simply add the following dependency:
