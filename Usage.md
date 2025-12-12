@@ -1810,6 +1810,7 @@ when().
 
 In this example REST Assured will serialize the object to JSON since the request content-type is set to "application/json". It will first try to use Jackson if found in classpath and if not Gson will be used. If you change the content-type to "application/xml" REST Assured will serialize to XML using JAXB. If no content-type is defined REST Assured will try to serialize in the following order:
 
+  1. JSON using Jackson 3 (databind)
   1. JSON using Jackson 2 (Faster Jackson (databind))
   1. JSON using Jackson (databind)
   1. JSON using Gson
@@ -1960,7 +1961,7 @@ RestAssured.config = RestAssuredConfig.config().objectMapperConfig(objectMapperC
         ));
 ```
 
-There are pre-defined object mapper factories for GSON, JAXB, Jackson, Faster Jackson and Eclipse Yasson (JSON-B).
+There are pre-defined object mapper factories for GSON, JAXB, Jackson (1-3), and Eclipse Yasson (JSON-B).
 
 ## Custom ##
 By default REST Assured will scan the classpath to find various object mappers. If you want to integrate an object mapper that is not supported by default or if you've rolled your own you can implement the
