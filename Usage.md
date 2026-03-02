@@ -876,7 +876,7 @@ List<Integer> winnerIds = from(json).get("lotto.winners.winnerId");
 
 Or a bit more efficiently:
 ```java
-JsonPath jsonPath = new JsonPath(json).setRoot("lotto");
+JsonPath jsonPath = new JsonPath(json).setRootPath("lotto");
 int lottoId = jsonPath.getInt("lottoId");
 List<Integer> winnerIds = jsonPath.get("winners.winnderId");
 ```
@@ -909,7 +909,7 @@ String firstName = from(xml).get("greeting.firstName");
 String lastName = from(xml).get("greeting.firstName");
 
 // or a bit more efficiently:
-XmlPath xmlPath = new XmlPath(xml).setRoot("greeting");
+XmlPath xmlPath = new XmlPath(xml).setRootPath("greeting");
 String firstName = xmlPath.get("firstName");
 String lastName = xmlPath.get("lastName");
 ```
@@ -2245,7 +2245,7 @@ you can use a root path and do:
 when().
         get("/something").
 then().
-         root("x.y"). // You can also use the "root" method
+         rootPath("x.y"). // You can also use the "root" method
          body("firstName", is(..)).
          body("lastName", is(..)).
          body("age", is(..)).
@@ -2261,9 +2261,9 @@ In more advanced use cases it may also be useful to append additional root argum
 when().
          get("/jsonStore").
 then().
-         root("store.%s", withArgs("book")).
+         rootPath("store.%s", withArgs("book")).
          body("category.size()", equalTo(4)).
-         appendRoot("%s.%s", withArgs("author", "size()")).
+         appendRootPath("%s.%s", withArgs("author", "size()")).
          body(withNoArgs(), equalTo(4));
 ```
 
@@ -2272,9 +2272,9 @@ It's also possible to detach a root. For example:
 when().
          get("/jsonStore").
 then().
-         root("store.category").
+         rootPath("store.category").
          body("size()", equalTo(4)).
-         detachRoot("category").
+         detachRootPath("category").
          body("size()", equalTo(1));
 ```
 
@@ -2293,7 +2293,7 @@ Another usage is if you have complex [root paths](http://code.google.com/p/rest-
 when().
        get("/x").
 then().
-       root("filters.filterConfig[%d].filterConfigGroups.find { it.name == 'GroupName' }.includes").
+       rootPath("filters.filterConfig[%d].filterConfigGroups.find { it.name == 'GroupName' }.includes").
        body(withArgs(0), hasItem("first")).
        body(withArgs(1), hasItem("second")).
        ..
@@ -2308,9 +2308,9 @@ Sometimes it's also useful to validate a body without any additional arguments w
 when().
          get("/jsonStore").
 then().
-         root("store.%s", withArgs("book")).
+         rootPath("store.%s", withArgs("book")).
          body("category.size()", equalTo(4)).
-         appendRoot("%s.%s", withArgs("author", "size()")).
+         appendRootPath("%s.%s", withArgs("author", "size()")).
          body(withNoArgs(), equalTo(4));
 ```
 
