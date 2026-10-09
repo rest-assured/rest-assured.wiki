@@ -1,5 +1,7 @@
 # Menu
 
+* [Release Notes 6.1.0](ReleaseNotes61)
+* [Release Notes 6.0.0](ReleaseNotes60)
 * [Release Notes 5.2.0](ReleaseNotes52)
 * [Release Notes 5.0.0](ReleaseNotes50)
 * [Release Notes 4.5.0](ReleaseNotes45)
