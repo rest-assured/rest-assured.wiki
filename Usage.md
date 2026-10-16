@@ -314,7 +314,7 @@ Where the `settings` method is statically imported from the [JsonSchemaValidator
 
 ### Choosing the JSON Schema version ###
 
-As of REST Assured 6.2.0 the json-schema-validator module supports JSON Schema draft-06, draft-07, 2019-09 and 2020-12, alongside draft-03 and draft-04. You don't need to change anything to use them. The module reads the `$schema` keyword in your schema and validates with that draft:
+As of REST Assured 6.1.0 the json-schema-validator module supports JSON Schema draft-06, draft-07, 2019-09 and 2020-12, alongside draft-03 and draft-04. You don't need to change anything to use them. The module reads the `$schema` keyword in your schema and validates with that draft:
 
 ```json
 {
@@ -625,7 +625,7 @@ Let's say we have a resource at `http://localhost:8080/store` that returns the f
          {  
             "author":"Herman Melville",
             "category":"fiction",
-            "isbn":"0-6.2.01311-3",
+            "isbn":"0-553-21311-3",
             "price":8.99,
             "title":"Moby Dick"
          },
@@ -1080,7 +1080,7 @@ then().
 
 This will send a "connect" request to the server.
 
-REST Assured 6.2.0 also supports the [HTTP QUERY method](https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/). QUERY works like GET, but the query goes in the request body. That's useful when the query is too large or too structured for the URL:
+REST Assured 6.1.0 also supports the [HTTP QUERY method](https://datatracker.ietf.org/doc/draft-ietf-httpbis-safe-method-w-body/). QUERY works like GET, but the query goes in the request body. That's useful when the query is too large or too structured for the URL:
 
 ```java
 given().
@@ -1125,7 +1125,7 @@ For multi-part parameters please refer to the [Multi-part form data](#multi-part
 
 ### Parameter values that aren't strings ###
 
-REST Assured turns every parameter value into a string before it sends the request. Strings, numbers, booleans, enums, `UUID`s and similar simple types are sent using `toString()`. As of REST Assured 6.2.0, all `java.time` values are sent the same way, so you get ISO-8601 dates and times in the URL:
+REST Assured turns every parameter value into a string before it sends the request. Strings, numbers, booleans, enums, `UUID`s and similar simple types are sent using `toString()`. As of REST Assured 6.1.0, all `java.time` values are sent the same way, so you get ISO-8601 dates and times in the URL:
 
 ```java
 given().
@@ -1387,7 +1387,7 @@ You can use a `ResponseAwareMatcher` for headers too. For example, to check that
 post("/users").then().header("Location", response -> endsWith("/users/" + response.path("id")));
 ```
 
-As of REST Assured 6.2.0 the same works in a reusable response specification:
+As of REST Assured 6.1.0 the same works in a reusable response specification:
 
 ```java
 ResponseSpecification created = new ResponseSpecBuilder().
@@ -2507,7 +2507,7 @@ RestAssured.useRelaxedHTTPSValidation();
 ```
 or in a [request specification](#specification-re-use).
 
-Since REST Assured 6.2.0, SSL settings also apply when a request starts as plain `http` and the server redirects it to `https`. This includes relaxed HTTPS validation, key and trust stores, and certificate authentication. Before, they only applied if the first request was already `https`. For example, this works even if `http://localhost:9080` redirects to an `https` address with a self-signed certificate:
+Since REST Assured 6.1.0, SSL settings also apply when a request starts as plain `http` and the server redirects it to `https`. This includes relaxed HTTPS validation, key and trust stores, and certificate authentication. Before, they only applied if the first request was already `https`. For example, this works even if `http://localhost:9080` redirects to an `https` address with a self-signed certificate:
 
 ```java
 given().relaxedHTTPSValidation().when().get("http://localhost:9080/app").then().statusCode(200);
@@ -2700,7 +2700,7 @@ You can also specify which decoder charset to use for a specific content-type if
 ```java
 RestAssured.config = config(config().decoderConfig(decoderConfig().defaultCharsetForContentType("UTF-16", "application/xml")));
  ```
-This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default all JSON content-types use UTF-8 when the response doesn't specify a charset, as [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) requires. This covers `application/json`, `text/json`, `application/json` with extra parameters (such as `application/json; version=1`), and since REST Assured 6.2.0 every `+json` type, such as `application/problem+json` or `application/hal+json`. A charset you configure with `defaultCharsetForContentType` takes precedence. Before REST Assured 6.2.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
+This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default all JSON content-types use UTF-8 when the response doesn't specify a charset, as [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) requires. This covers `application/json`, `text/json`, `application/json` with extra parameters (such as `application/json; version=1`), and since REST Assured 6.1.0 every `+json` type, such as `application/problem+json` or `application/hal+json`. A charset you configure with `defaultCharsetForContentType` takes precedence. Before REST Assured 6.2.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
 
 ## Session Config ##
 With the session config you can configure the default session id name that's used by REST Assured. The default session id name is `JSESSIONID` and you only need to change it if the name in your application is different and you want to make use of REST Assured's [session support](#Session_support). Usage:

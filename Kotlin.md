@@ -138,7 +138,7 @@ and import the extension functions from the `io.restassured.module.mockmvc.kotli
 
 ## Kotlin Extension Module for Spring WebTest
 
-REST Assured 6.2.0 introduced Kotlin extension support for the [Spring WebTest](https://github.com/rest-assured/rest-assured/wiki/Spring#spring-web-test-client-module) module. This allows one to write tests like this:
+REST Assured 5.4.0 introduced Kotlin extension support for the [Spring WebTest](https://github.com/rest-assured/rest-assured/wiki/Spring#spring-web-test-client-module) module. This allows one to write tests like this:
     
 ```kotlin
 class RestAssuredWebTestClientKotlinExtensionsTest {
