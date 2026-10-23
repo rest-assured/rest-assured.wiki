@@ -3,5 +3,6 @@
 * [Usage Guide](Usage) ([Legacy](Usage_Legacy))
 * [Snapshot dependencies](snapshot)
 * [Release Notes](ReleaseNotes)
+* [Preparing for 7.0](PreparingFor70)
 * [FAQ](FAQ)
 * [Support](http://groups.google.com/group/rest-assured)
