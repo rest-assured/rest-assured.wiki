@@ -1503,6 +1503,8 @@ then().
 
 While this may work it's not optimal. What happens when form authentication is used like this in REST Assured an additional request have to made to the server in order to retrieve the webpage with the login details. REST Assured will then try to parse this page and look for two input fields (with username and password) as well as the form action URI. This may work or fail depending on the complexity of the webpage. The form action is resolved like a browser does: a relative action is resolved against the URL of the login page (or its `<base href>`), and a missing or empty action posts to the URL of the login page. The path and query of the action are always posted to the host of the request. Before REST Assured 6.2.0 a relative action was resolved against the root, so `action="j_spring_security_check"` was posted to `/j_spring_security_check` wherever the login page was. If an additional field given to `FormAuthConfig.withAdditionalField(s)(..)` isn't on the login page, the request fails with an `IllegalArgumentException` that names the field.
 
+Besides the request for the login page, form authentication can send a request for the CSRF token page, a request that follows a redirect (302) of the login page, and the login request itself. Since REST Assured 6.3.0 these requests use the config and the proxy of your request, so for example `relaxedHTTPSValidation()`, a key store or a proxy set on the request (or in a request specification) also applies to them. When REST Assured follows a 302 of the login page itself, it only sends the cookies of the login page along when the redirect goes to the same host.
+
 A better option is to supply the these details when setting up the form authentication. A form action given to `FormAuthConfig` is used as it is. In this case one could do:
 
 ```java
@@ -1701,7 +1703,7 @@ then().
 
 Now the cookies returned from the GET request to login will be automatically applied to the POST to "/users/123".
 
-If you have a CookieFilter defined for multiple requests, the cookies returned by GET to /login will be automatically stored in the CookieFilter and used in the second request.
+If you have a CookieFilter defined for multiple requests, the cookies returned by GET to /login will be automatically stored in the CookieFilter and used in the second request. Use `cookieFilter.getCookies()` to see which cookies it has stored, and `cookieFilter.addCookie(cookie)` to add one yourself. A cookie you add needs a domain, for example `new Cookie.Builder("name", "value").setDomain("localhost").build()`.
 
 ```java
 var cookieFilter = new CookieFilter()
@@ -1783,6 +1785,15 @@ then().
 ```
 
 The reason why you want to use a `AuthFilter` and not `Filter` is that `AuthFilters` are automatically removed when doing `given().auth().none(). ..`.
+
+You can also implement an authentication scheme. Since REST Assured 6.3.0, implement `ContextAuthenticationScheme`. It gets an `AuthenticationContext` that can set headers, answer Basic, Digest and NTLM challenges, sign with OAuth 1 and 2 and use a client certificate:
+
+```java
+ContextAuthenticationScheme apiKey = context -> context.header("X-Api-Key", "my-key");
+RestAssured.authentication = apiKey;
+```
+
+A scheme that implements `authenticate(HTTPBuilder)` still works in 6.x, but that method is deprecated and isn't called by REST Assured 7.0.0. See [Preparing for REST Assured 7.0](PreparingFor70#custom-authentication-schemes).
 
 # Multi-part form data #
 When sending larger amount of data to the server it's common to use the multipart form data technique. Rest Assured provide methods called `multiPart` that allows you to specify a file, byte-array, input stream or text to upload. In its simplest form you can upload a file like this:
@@ -2072,7 +2083,7 @@ RestAssured.config = RestAssuredConfig.config().objectMapperConfig(objectMapperC
         ));
 ```
 
-There are pre-defined object mapper factories for GSON, JAXB, Jackson (1-3), and Eclipse Yasson (JSON-B).
+There are pre-defined object mapper factories for GSON, JAXB, Jakarta EE (JAXB), Jackson (1-3), Johnzon and Eclipse Yasson (JSON-B). Since REST Assured 6.3.0 the factory interfaces, such as `GsonObjectMapperFactory` above, are in the package `io.restassured.common.mapper.factory`. The ones in `io.restassured.path.json.mapper.factory` and `io.restassured.path.xml.mapper.factory` still work but are deprecated. The Jackson 1 factory is deprecated too, since Jackson 1 support is removed in REST Assured 7.0.0.
 
 ## Custom ##
 By default REST Assured will scan the classpath to find various object mappers. If you want to integrate an object mapper that is not supported by default or if you've rolled your own you can implement the
@@ -2715,6 +2726,12 @@ Redirect configuration can also be specified using the DSL. E.g.
 given().redirects().max(12).and().redirects().follow(true).when(). .. 
 ```
 
+By default only redirects of GET and HEAD requests are followed. Since REST Assured 6.3.0 you can follow redirects of POST, PUT, DELETE and other requests too:
+
+```java
+RestAssured.config = RestAssured.config().redirect(redirectConfig().followRedirectsForAllMethods(true));
+```
+
 ## Connection Config ##
 Lets you configure connection settings for REST Assured. For example if you want to force-close the Apache HTTP Client connection after each response. You may want to do this if you make a lot of fast consecutive requests with small amount of data in the response. However if you're downloading (especially large amounts of) chunked data you must not close connections after each response. By default connections are _not_ closed after each response.
 
@@ -2728,6 +2745,8 @@ RestAssured.config = RestAssured.config().connectionConfig(connectionConfig().cl
 RestAssured.config = RestAssured.config().jsonConfig(jsonConfig().numberReturnType(NumberReturnType.BIG_DECIMAL))
 ```
 
+Import `NumberReturnType` from `io.restassured.common.config`. `JsonPathConfig.NumberReturnType` is deprecated since REST Assured 6.3.0.
+
 ## HTTP Client Config ##
 Let's you configure properties for the HTTP Client instance that REST Assured will be using when executing requests. By default REST Assured creates a new instance of http client for each "given" statement. To configure reuse do the following:
 ```java
@@ -2736,27 +2755,32 @@ RestAssured.config = RestAssured.config().httpClient(httpClientConfig().reuseHtt
 
 The reused HTTP client is reconfigured by every request, so don't use it for requests that run at the same time, for example in parallel tests.
 
-You can also supply a custom HTTP Client instance by using the `httpClientFactory` method, for example:
-```java
-RestAssured.config = RestAssured.config().httpClient(httpClientConfig().httpClientFactory(
-         new HttpClientConfig.HttpClientFactory() {
+Since REST Assured 6.3.0 you can set timeouts and other HTTP settings directly:
 
-            @Override
-            public HttpClient createHttpClient() {
-                return new SystemDefaultHttpClient();
-            }
-        }));
+```java
+RestAssured.config = RestAssured.config().httpClient(httpClientConfig()
+        .connectTimeout(Duration.ofSeconds(5))
+        .readTimeout(Duration.ofSeconds(10))
+        .connectionRequestTimeout(Duration.ofSeconds(2)));
 ```
 
-**Note that currently you need to supply an instance of `AbstractHttpClient`.**
+`keepResponseCookies(true)` sends the cookies a response sets in the requests that follow it, for example when a redirect is followed (by default they're not kept). `cookieDatePatterns(..)` sets the date formats for reading a non-standard `expires` attribute of those cookies, `expectContinue(true)` sends `Expect: 100-continue`, and `multipartMode(..)` sets how multipart requests are encoded.
 
-It's also possible to configure default parameters etc.
+These replace the HttpClient 4 parameters, such as `setParam(CoreConnectionPNames.CONNECTION_TIMEOUT, 5000)`, which are deprecated. `httpClientFactory(..)`, which supplies your own HttpClient 4 instance, is deprecated too, since REST Assured 7.0.0 no longer uses HttpClient 4. See [Preparing for REST Assured 7.0](PreparingFor70#httpclient-4-parameters) for the full list.
 
 ## SSL Config ##
 The [SSLConfig](http://static.javadoc.io/io.rest-assured/rest-assured/6.3.0/io/restassured/config/SSLConfig.html) allows you to specify more advanced SSL configuration such as truststore, keystore type and host name verifier. For example:
 ```java
 RestAssured.config = RestAssured.config().sslConfig(sslConfig().with().keystoreType(<type>).and().strictHostnames());
 ```
+
+Since REST Assured 6.3.0 you can also give it a `javax.net.ssl.SSLContext` and a `javax.net.ssl.HostnameVerifier`:
+
+```java
+RestAssured.config = RestAssured.config().sslConfig(sslConfig().sslContext(sslContext).hostnameVerifier(hostnameVerifier));
+```
+
+Host names are still verified strictly by default when you set an `SSLContext`. `sslSocketFactory(..)` and `x509HostnameVerifier(..)`, which take Apache HttpClient 4 types, are deprecated.
 
 ## Param Config ##
 [ParamConfig](http://static.javadoc.io/io.rest-assured/rest-assured/6.3.0/io/restassured/config/ParamConfig.html) allows you to configure how different parameter types should be updated on "collision". By default all parameters are merged so if you do:
