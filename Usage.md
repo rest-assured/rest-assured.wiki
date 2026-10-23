@@ -1017,7 +1017,7 @@ String firstName = post("/greetXML?firstName=John&lastName=Doe").andReturn().xml
 
 Options are `xmlPath`, `jsonPath` and `htmlPath`.
 
-Since REST Assured 6.3.0 the shortcut also works for HTML responses, for example `get("/page.html").path("html.head.title")`. Before, `path(..)` on an HTML response returned the `XmlPath` itself. Use `htmlPath()` to get an `XmlPath` for an HTML response.
+Since REST Assured 6.2.0 the shortcut also works for HTML responses, for example `get("/page.html").path("html.head.title")`. Before, `path(..)` on an HTML response returned the `XmlPath` itself. Use `htmlPath()` to get an `XmlPath` for an HTML response.
 
 ## Headers, cookies, status etc ##
 
@@ -1286,7 +1286,7 @@ You can also instruct Rest Assured to don't include any (default) content-type a
 given().noContentType(). ..
 ```
 
-With `noContentType()` no Content-Type header is sent, also for a binary body or when an expected response content type is set. A `String` body or form parameters are sent as text in the default content charset (see [Encoder Config](#encoder-config)). Before REST Assured 6.3.0 a binary body got `Content-Type: */*`, and a `String` body failed unless an expected response content type was set.
+With `noContentType()` no Content-Type header is sent, also for a binary body or when an expected response content type is set. A `String` body or form parameters are sent as text in the default content charset (see [Encoder Config](#encoder-config)). Before REST Assured 6.2.0 a binary body got `Content-Type: */*`, and a `String` body failed unless an expected response content type was set.
 
 
 ## Request Body ##
@@ -1501,7 +1501,7 @@ then().
         statusCode(200);
 ```
 
-While this may work it's not optimal. What happens when form authentication is used like this in REST Assured an additional request have to made to the server in order to retrieve the webpage with the login details. REST Assured will then try to parse this page and look for two input fields (with username and password) as well as the form action URI. This may work or fail depending on the complexity of the webpage. The form action is resolved like a browser does: a relative action is resolved against the URL of the login page (or its `<base href>`), and a missing or empty action posts to the URL of the login page. The path and query of the action are always posted to the host of the request. Before REST Assured 6.3.0 a relative action was resolved against the root, so `action="j_spring_security_check"` was posted to `/j_spring_security_check` wherever the login page was. If an additional field given to `FormAuthConfig.withAdditionalField(s)(..)` isn't on the login page, the request fails with an `IllegalArgumentException` that names the field.
+While this may work it's not optimal. What happens when form authentication is used like this in REST Assured an additional request have to made to the server in order to retrieve the webpage with the login details. REST Assured will then try to parse this page and look for two input fields (with username and password) as well as the form action URI. This may work or fail depending on the complexity of the webpage. The form action is resolved like a browser does: a relative action is resolved against the URL of the login page (or its `<base href>`), and a missing or empty action posts to the URL of the login page. The path and query of the action are always posted to the host of the request. Before REST Assured 6.2.0 a relative action was resolved against the root, so `action="j_spring_security_check"` was posted to `/j_spring_security_check` wherever the login page was. If an additional field given to `FormAuthConfig.withAdditionalField(s)(..)` isn't on the login page, the request fails with an `IllegalArgumentException` that names the field.
 
 A better option is to supply the these details when setting up the form authentication. A form action given to `FormAuthConfig` is used as it is. In this case one could do:
 
@@ -2199,7 +2199,7 @@ then().
 
 Here the request's data is merged with the data in the "requestSpec" so the request will contain two parameters ("parameter1" and "parameter2") and one header ("header1").
 
-Merging only overwrites values that the merged specification sets itself. For example, `given().auth().oauth2("token").spec(requestSpec)` keeps the OAuth 2 token when `requestSpec` has no authentication. To remove the authentication with a specification, set it explicitly with `setAuth(new ExplicitNoAuthScheme())`. Before REST Assured 6.3.0 values such as the base URI, port and authentication were reset by a merge.
+Merging only overwrites values that the merged specification sets itself. For example, `given().auth().oauth2("token").spec(requestSpec)` keeps the OAuth 2 token when `requestSpec` has no authentication. To remove the authentication with a specification, set it explicitly with `setAuth(new ExplicitNoAuthScheme())`. Before REST Assured 6.2.0 values such as the base URI, port and authentication were reset by a merge.
 
 A specification created by `RequestSpecBuilder.build()` or `ResponseSpecBuilder.build()` can't send a request by itself. Use `given(requestSpec)`, `given().spec(requestSpec)` or `given(requestSpec, responseSpec)` instead.
 
@@ -2548,7 +2548,7 @@ or for every request:
 RestAssured.keyStore("/pathToJksInClassPath", <password>);
 ```
 
-The key store doesn't affect which server certificates are trusted. That's decided by the trust store if you configure one, and by the JVM's default trust otherwise. The private key must be readable with the key store password. Since REST Assured 6.3.0 the key store is used even when no trust store is configured. Before, it was ignored in that case. Note that a server that only requests a client certificate, and doesn't trust it, may then reject the connection.
+The key store doesn't affect which server certificates are trusted. That's decided by the trust store if you configure one, and by the JVM's default trust otherwise. The private key must be readable with the key store password. Since REST Assured 6.2.0 the key store is used even when no trust store is configured. Before, it was ignored in that case. Note that a server that only requests a client certificate, and doesn't trust it, may then reject the connection.
 
 A `KeyStore` that you have already loaded can also be used as key store, with `given().keyStore(keyStore)` or `sslConfig().keyStore(keyStore)`. If its private key has a password, set it with `sslConfig().keyStore(keyStore).keyStore(<password>)`.
 
@@ -2674,7 +2674,7 @@ You can also specify which encoder charset to use for a specific content-type if
 RestAssured.config = RestAssured.config(config().encoderConfig(encoderConfig().defaultCharsetForContentType("UTF-16", "application/xml")));
 ```
 
-This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default "application/json" is specified to use "UTF-8" as default content-type as this is specified by [RFC4627](https://www.ietf.org/rfc/rfc4627.txt). Before REST Assured 6.3.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
+This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default "application/json" is specified to use "UTF-8" as default content-type as this is specified by [RFC4627](https://www.ietf.org/rfc/rfc4627.txt). Before REST Assured 6.2.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
 
 ### Avoid adding the charset to content-type header automatically ###
 
@@ -2700,7 +2700,7 @@ You can also specify which decoder charset to use for a specific content-type if
 ```java
 RestAssured.config = config(config().decoderConfig(decoderConfig().defaultCharsetForContentType("UTF-16", "application/xml")));
  ```
-This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default all JSON content-types use UTF-8 when the response doesn't specify a charset, as [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) requires. This covers `application/json`, `text/json`, `application/json` with extra parameters (such as `application/json; version=1`), and since REST Assured 6.1.0 every `+json` type, such as `application/problem+json` or `application/hal+json`. A charset you configure with `defaultCharsetForContentType` takes precedence. Before REST Assured 6.3.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
+This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default all JSON content-types use UTF-8 when the response doesn't specify a charset, as [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) requires. This covers `application/json`, `text/json`, `application/json` with extra parameters (such as `application/json; version=1`), and since REST Assured 6.1.0 every `+json` type, such as `application/problem+json` or `application/hal+json`. A charset you configure with `defaultCharsetForContentType` takes precedence. Before REST Assured 6.2.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
 
 ## Session Config ##
 With the session config you can configure the default session id name that's used by REST Assured. The default session id name is `JSESSIONID` and you only need to change it if the name in your application is different and you want to make use of REST Assured's [session support](#Session_support). Usage:
