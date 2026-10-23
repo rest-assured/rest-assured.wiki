@@ -61,7 +61,7 @@ REST Assured 4.1.0 introduced a new module called "kotlin-extensions". This modu
 <dependency>
     <groupId>io.rest-assured</groupId>
     <artifactId>kotlin-extensions</artifactId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -129,7 +129,7 @@ To use it depend on:
 <dependency>
     <groupId>io.rest-assured</groupId>
     <artifactId>spring-mock-mvc-kotlin-extensions</artifactId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <scope>test</scope>
 </dependency>
 ```
@@ -172,7 +172,7 @@ To use it, depend on:
 <dependency>
     <groupId>io.rest-assured</groupId>
     <artifactId>spring-web-test-client-kotlin-extensions</artifactId>
-    <version>6.2.0</version>
+    <version>6.3.0</version>
     <scope>test</scope>
 </dependency>
 ```

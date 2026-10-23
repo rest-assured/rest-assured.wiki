@@ -39,7 +39,7 @@
 	```
 	If you're using Gradle do like this:
 	```groovy
-	testCompile (group: 'io.rest-assured', name: 'rest-assured', version:'6.2.0') {
+	testCompile (group: 'io.rest-assured', name: 'rest-assured', version:'6.3.0') {
 	        exclude(module: 'groovy')
 	}
 	testCompile group: 'org.codehaus.groovy', name: 'groovy-all', version:'2.4.6'
@@ -92,7 +92,7 @@
 
 ## 4. Logging REST Assured logs to disk
 
-By default when invoking `log().all()` (or any of the equivalents) in REST Assured logs are written to the console. To change this you can supply a custom [java.io.PrintStream](https://docs.oracle.com/javase/8/docs/api/java/io/PrintStream.html) instance to the [LogConfig](http://static.javadoc.io/io.rest-assured/rest-assured/6.2.0/io/restassured/config/LogConfig.html). For example:
+By default when invoking `log().all()` (or any of the equivalents) in REST Assured logs are written to the console. To change this you can supply a custom [java.io.PrintStream](https://docs.oracle.com/javase/8/docs/api/java/io/PrintStream.html) instance to the [LogConfig](http://static.javadoc.io/io.rest-assured/rest-assured/6.3.0/io/restassured/config/LogConfig.html). For example:
 
 ```java
 try (FileWriter fileWriter = new FileWriter("/tmp/logging.txt");
