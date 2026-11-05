@@ -1,5 +1,6 @@
 # Menu
 
+* [Release Notes 7.0.0](ReleaseNotes70)
 * [Preparing for REST Assured 7.0](PreparingFor70)
 * [Release Notes 6.3.0](ReleaseNotes63)
 * [Release Notes 6.2.0](ReleaseNotes62)

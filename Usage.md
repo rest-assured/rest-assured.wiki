@@ -3,6 +3,8 @@ Note that if you're using version 1.9.0 or earlier please refer to the [legacy](
 REST Assured is a Java DSL for simplifying testing of REST based services built on top of HTTP Builder. It supports POST, GET, PUT, DELETE, OPTIONS, PATCH and HEAD requests and can be used to validate and verify the response of these requests.
 
 # Contents
+1. [Path engines](#path-engines)
+    1. [JSONPath with Jayway](#jsonpath-with-jayway)
 1. [Static imports](#static-imports)
 1. [Examples](#examples)
     1. [JSON Example](#example-1---json)
@@ -78,7 +80,17 @@ REST Assured is a Java DSL for simplifying testing of REST based services built 
     1. [Default](#default-parser)
 1. [Default Values](#default-values)
 1. [Specification Re-use](#specification-re-use)
+    1. [Specifications and the static settings](#specifications-and-the-static-settings)
     1. [Querying RequestSpecification](#querying-requestspecification)
+1. [Parallel tests](#parallel-tests)
+    1. [Requests on other threads](#requests-on-other-threads)
+    1. [JUnit 5](#junit-5)
+    1. [Kotlin and Scala](#kotlin-and-scala)
+1. [RestAssuredClient](#restassuredclient)
+    1. [Creating a client](#creating-a-client)
+    1. [Connections and cookies](#connections-and-cookies)
+    1. [Clients and specifications](#clients-and-specifications)
+    1. [Form authentication and CSRF with a client](#form-authentication-and-csrf-with-a-client)
 1. [Filters](#filters)
     1. [Ordered Filters](#ordered-filters)
     1. [Response Builder](#response-builder)
@@ -105,6 +117,7 @@ REST Assured is a Java DSL for simplifying testing of REST based services built 
     1. [Connection Config](#connection-config)
     1. [JSON Config](#json-config)
     1. [HTTP Client Config](#http-client-config)
+        1. [Writing your own HTTP client](#writing-your-own-http-client)
     1. [SSL Config](#ssl-config)
     1. [Param Config](#param-config)
     1. [Failure Config](#failure-config)
@@ -119,6 +132,7 @@ REST Assured is a Java DSL for simplifying testing of REST based services built 
         1. [Interceptors](Spring#interceptors)
         1. [Specifications](Spring#specifications)
         1. [Resetting RestAssuredMockMvc](Spring#resetting-restassuredmockmvc)
+        1. [Parallel tests with RestAssuredMockMvc](Spring#parallel-tests-with-restassuredmockmvc)
         1. [Spring MVC Authentication](Spring#spring-mvc-authentication)
             1. [Using Spring Security Test](Spring#using-spring-security-test)
             1. [Injecting a User](Spring#injecting-a-user)
@@ -126,10 +140,11 @@ REST Assured is a Java DSL for simplifying testing of REST based services built 
         1. [Bootstrapping RestAssuredWebTestClient](Spring#bootstrapping-restassuredwebtestclient)
         1. [Specifications](Spring#spring-web-test-client-specifications)
         1. [Resetting RestAssuredWebTestClient](Spring#resetting-restassuredwebtestclient)
+        1. [Parallel tests with RestAssuredWebTestClient](Spring#parallel-tests-with-restassuredwebtestclient)
         1. [Kotlin Extension Module for Spring WebTest](Kotlin#kotlin-extension-module-for-spring-webtest)
     1. [Common Spring Module Documentation](Spring#common-spring-module-documentation)
         1. [Note on parameters](Spring#note-on-parameters)
-1. [Scala](Scala#scala)
+1. [Scala](Scala)
     1. [Scala Extension Module](Scala#scala-extension-module)
     1. [Support Module](Scala#scala-support-module)
 1. [Kotlin](Kotlin#kotlin)
@@ -138,6 +153,80 @@ REST Assured is a Java DSL for simplifying testing of REST based services built 
     1. [Kotlin Extension Module for Spring MockMvc](Kotlin#kotlin-extension-module-for-spring-mockmvc)
     1. [Kotlin Extension Module for Spring WebTest](Kotlin#kotlin-extension-module-for-spring-webtest)
 1. [More Info](#more-info)
+
+## Path engines ##
+
+Since REST Assured 7.0.0, REST Assured doesn't include a path engine, and so no Groovy either. If your tests use paths, such as `body("lotto.lottoId", equalTo(5))`, `path(..)` or `extract().path(..)`, add GPath, the path syntax used throughout this page, or, for JSON, [JSONPath with Jayway](#jsonpath-with-jayway). It comes in two modules, `json-path-gpath` for JSON and `xml-path-gpath` for XML and HTML:
+
+| You use | You need |
+|---|---|
+| A path on a JSON body: `body("a.b", ..)`, `path(..)`, `extract().path(..)`, `rootPath(..)` | `json-path-gpath` |
+| A path on an XML or HTML body | `xml-path-gpath` |
+| `jsonPath()` or [JsonPath](#json-using-jsonpath) | `json-path-gpath` |
+| `xmlPath()`, `htmlPath()` or [XmlPath](#xml-using-xmlpath) | `xml-path-gpath` |
+| Anything else, such as `statusCode(..)`, headers, cookies, `body(containsString(..))`, `hasXPath(..)`, [JSON Schema validation](#json-schema-validation) or deserialization with `as(..)` | Nothing |
+
+The same goes for `RestAssuredMockMvc`, `RestAssuredWebTestClient` and the Kotlin and Scala extensions.
+
+Maven:
+```xml
+<dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path-gpath</artifactId>
+      <version>7.0.0-RC1</version>
+      <scope>test</scope>
+</dependency>
+<dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>xml-path-gpath</artifactId>
+      <version>7.0.0-RC1</version>
+      <scope>test</scope>
+</dependency>
+```
+
+Gradle:
+```groovy
+testImplementation 'io.rest-assured:json-path-gpath:7.0.0-RC1'
+testImplementation 'io.rest-assured:xml-path-gpath:7.0.0-RC1'
+```
+
+Without a path engine, the first path fails with a message that names the dependency to add. `rest-assured-all` already contains both modules. Before 7.0.0, `rest-assured` includes them under their old names, `json-path` and `xml-path`, and `json-path-gpath` and `xml-path-gpath` resolve to those. See the [release notes](ReleaseNotes70#upgrading-to-70) for how to upgrade, and [Which module do I need](Modules) for the other modules.
+
+### JSONPath with Jayway ###
+
+Since REST Assured 7.0.0, you can also write JSON paths in [JSONPath](https://www.rfc-editor.org/rfc/rfc9535) instead, evaluated by [Jayway JsonPath](https://github.com/json-path/JsonPath), with `json-path-jayway`. It's for JSON only and doesn't need Groovy:
+
+Maven:
+```xml
+<dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>json-path-jayway</artifactId>
+      <version>7.0.0-RC1</version>
+      <scope>test</scope>
+</dependency>
+```
+
+Gradle:
+```groovy
+testImplementation 'io.rest-assured:json-path-jayway:7.0.0-RC1'
+```
+
+```java
+get("/lotto").then().body("$.lotto.winners[*].winnerId", hasItems(23, 54));
+get("/store").then().body("$.store.book[?(@.price < 10)].title", hasItems("Sayings of the Century", "Moby Dick"));
+```
+
+The examples on the rest of this page are GPath. In JSONPath, a list needs `[*]`: GPath's `lotto.winners.winnerId` is `lotto.winners[*].winnerId`, and Jayway fails on the GPath form with a message that says so. Use filters such as `[?(@.price < 10)]` instead of GPath's closures. `jsonPath()` is GPath, so with Jayway use `JaywayPath.from(response.asString())`, which returns Jayway's `DocumentContext`.
+
+With only `json-path-jayway` on the classpath, REST Assured uses it. With both `json-path-gpath` and `json-path-jayway`, it uses GPath and logs once that it does. Pick Jayway for all tests, a request or a specification with `JsonConfig.pathEngine(..)`:
+
+```java
+RestAssured.config = RestAssured.config().jsonConfig(jsonConfig().pathEngine(JsonPathEngine.JAYWAY));
+given().config(config().jsonConfig(jsonConfig().pathEngine(JsonPathEngine.JAYWAY))). ..
+new ResponseSpecBuilder().setConfig(config().jsonConfig(jsonConfig().pathEngine(JsonPathEngine.JAYWAY))). ..
+```
+
+Jayway logs through SLF4J. See the [release notes](ReleaseNotes70#jsonpath-with-jayway) for the supported Jayway versions, the differences from GPath and OSGi.
 
 ## Static imports ##
 
@@ -157,7 +246,7 @@ io.restassured.module.jsv.JsonSchemaValidator.*
 
 Refer to [Json Schema Validation](#json-schema-validation) section for more info.
 
-If you're using Spring MVC you can use the [spring-mock-mvc](#spring-mock-mvc-module) module to unit test your Spring Controllers using the Rest Assured DSL. To do this statically import the methods from [RestAssuredMockMvc](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/RestAssuredMockMvc.html) _instead_ of importing the methods from `io.restassured.RestAssured`:
+If you're using Spring MVC you can use the [spring-mock-mvc](Spring#spring-mock-mvc-module) module to unit test your Spring Controllers using the Rest Assured DSL. To do this statically import the methods from [RestAssuredMockMvc](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/RestAssuredMockMvc.html) _instead_ of importing the methods from `io.restassured.RestAssured`:
 
 ```java
 io.restassured.module.mockmvc.RestAssuredMockMvc.*
@@ -281,7 +370,7 @@ you can validate that a resource (`/products`) conforms with the schema:
 ```java
 get("/products").then().assertThat().body(matchesJsonSchemaInClasspath("products-schema.json"));
 ```
-`matchesJsonSchemaInClasspath` is statically imported from `io.restassured.module.jsv.JsonSchemaValidator` and it's recommended to statically import all methods from this class. However in order to use it you need to depend on the `json-schema-validator` module by either [downloading](http://dl.bintray.com/johanhaleby/generic/json-schema-validator-7.0.0-RC1-dist.zip) it from the download page or add the following dependency from Maven:
+`matchesJsonSchemaInClasspath` is statically imported from `io.restassured.module.jsv.JsonSchemaValidator` and it's recommended to statically import all methods from this class. However in order to use it you need to depend on the `json-schema-validator` module by adding the following dependency:
 ```xml
 <dependency>
     <groupId>io.rest-assured</groupId>
@@ -290,9 +379,32 @@ get("/products").then().assertThat().body(matchesJsonSchemaInClasspath("products
 </dependency>
 ```
 
+Since REST Assured 7.0.0, the module validates with the [networknt json-schema-validator](https://github.com/networknt/json-schema-validator), which is built on Jackson 3, so the module brings Jackson 3 (`tools.jackson`). REST Assured prefers Jackson 3 for [object mapping](#object-mapping) when it's on the classpath, so if your tests use Jackson 2 to serialize and deserialize objects, pick it with `objectMapperConfig().defaultObjectMapperType(ObjectMapperType.JACKSON_2)`. See the [release notes](ReleaseNotes70#json-schema-validation-and-jackson-3).
+
+### The java-json-tools validator ###
+
+Draft-06, draft-07, 2019-09 and 2020-12 schemas are validated by the networknt json-schema-validator. Draft-04 schemas, and schemas without `$schema`, are validated by the [java-json-tools json-schema-validator](https://github.com/java-json-tools/json-schema-validator) if it's on the classpath, as before REST Assured 7.0.0, and otherwise by the networknt json-schema-validator, as draft-04. Draft-03 schemas, a `JsonSchemaFactory` and checked validation need the java-json-tools json-schema-validator. Since REST Assured 7.0.0 it's optional, so add it yourself:
+
+```xml
+<dependency>
+    <groupId>com.github.java-json-tools</groupId>
+    <artifactId>json-schema-validator</artifactId>
+    <version>2.2.14</version>
+    <scope>test</scope>
+</dependency>
+```
+
+Gradle:
+
+```groovy
+testImplementation 'com.github.java-json-tools:json-schema-validator:2.2.14'
+```
+
+It brings Jackson 2 and Guava. Without it, a draft-03 schema fails with a `JsonSchemaValidationException` whose message says which dependency to add.
+
 ### JSON Schema Validation Settings ###
 
-REST Assured's `json-schema-validator` module uses Francis Galiegue's [json-schema-validator](https://github.com/fge/json-schema-validator) (`fge`) library to perform validation. If you need to configure the underlying `fge` library you can for example do like this:
+The java-json-tools json-schema-validator, which continues Francis Galiegue's `fge` library (its packages still start with `com.github.fge`), can be configured with a `JsonSchemaFactory`. This needs it on the classpath (see [The java-json-tools validator](#the-java-json-tools-validator)), and applies only to the schemas that it validates. For example:
 
 ```java
 // Given
@@ -304,7 +416,7 @@ get("/products").then().assertThat().body(matchesJsonSchemaInClasspath("products
 
 The `using` method allows you to pass in a `jsonSchemaFactory` instance that REST Assured will use during validation. This allows fine-grained configuration for the validation.
 
-The `fge` library also allows the validation to be `checked` or `unchecked`. By default REST Assured uses `checked` validation but if you want to change this you can supply an instance of [JsonSchemaValidatorSettings](http://static.javadoc.io/io.restassured/json-schema-validator/7.0.0-RC1/io/restassured/module/jsv/JsonSchemaValidatorSettings.html) to the matcher. For example:
+The java-json-tools json-schema-validator also allows the validation to be `checked` or `unchecked`, which the networknt json-schema-validator ignores. By default REST Assured uses `checked` validation but if you want to change this you can supply an instance of [JsonSchemaValidatorSettings](http://static.javadoc.io/io.restassured/json-schema-validator/7.0.0-RC1/io/restassured/module/jsv/JsonSchemaValidatorSettings.html) to the matcher. For example:
 
 ```java
 get("/products").then().assertThat().body(matchesJsonSchemaInClasspath("products-schema.json").using(settings().with().checkedValidation(false)));
@@ -314,7 +426,7 @@ Where the `settings` method is statically imported from the [JsonSchemaValidator
 
 ### Choosing the JSON Schema version ###
 
-As of REST Assured 6.1.0 the json-schema-validator module supports JSON Schema draft-06, draft-07, 2019-09 and 2020-12, alongside draft-03 and draft-04. You don't need to change anything to use them. The module reads the `$schema` keyword in your schema and validates with that draft:
+As of REST Assured 6.1.0 the json-schema-validator module supports JSON Schema draft-06, draft-07, 2019-09 and 2020-12, alongside draft-03 and draft-04. Since REST Assured 7.0.0, draft-03 needs the [java-json-tools json-schema-validator](#the-java-json-tools-validator). You don't need to change anything to use the others. The module reads the `$schema` keyword in your schema and validates with that draft:
 
 ```json
 {
@@ -331,7 +443,7 @@ As of REST Assured 6.1.0 the json-schema-validator module supports JSON Schema d
 get("/accounts/1").then().assertThat().body(matchesJsonSchemaInClasspath("account-schema.json"));
 ```
 
-Schemas that declare draft-03 or draft-04, or don't declare `$schema` at all, are validated as before. If your schemas leave out `$schema` and you want a newer draft, say which one:
+Schemas that declare draft-04, or don't declare `$schema` at all, are validated as draft-04: by the java-json-tools json-schema-validator if it's on the classpath, as before, and otherwise by the networknt json-schema-validator. If your schemas leave out `$schema` and you want a newer draft, say which one:
 
 ```java
 get("/accounts/1").then().body(matchesJsonSchemaInClasspath("account-schema.json").using(JsonSchemaVersion.DRAFT_2020_12));
@@ -348,7 +460,8 @@ A `$schema` declared in the schema always takes precedence over the configured v
 A few things to know:
 
 * If a schema already declared draft-06 or later, older REST Assured versions quietly validated it with draft-04 rules and ignored newer keywords such as `const` and `if`/`then`/`else`. Those keywords are now checked, so a test that passed before can start failing because the response really doesn't match the schema.
-* A custom `JsonSchemaFactory` and `checkedValidation` only apply to draft-03 and draft-04 schemas.
+* A custom `JsonSchemaFactory` and `checkedValidation` only apply to the schemas that the java-json-tools json-schema-validator validates: draft-03, and, when it's on the classpath, draft-04 and schemas without `$schema`.
+* The two validators word their messages differently, so the message of a failed draft-04 validation changes when you add or remove the java-json-tools json-schema-validator.
 * In 2019-09 and 2020-12, `format` (for example `"format": "email"`) is an annotation and isn't validated, as those specifications require.
 * Relative `$ref`s work for schemas loaded from the classpath, a `File`, a URL or a URI. A schema passed as a String, InputStream or Reader has no location to resolve them against.
 
@@ -364,7 +477,9 @@ JsonSchemaValidator.settings = settings().with().jsonSchemaFactory(
 get("/products").then().assertThat().body(matchesJsonSchemaInClasspath("products-schema.json"));
 ```
 
-Now any `matcher` method imported from [JsonSchemaValidator](http://static.javadoc.io/io.restassured/json-schema-validator/7.0.0-RC1/io/restassured/module/jsv/JsonSchemaValidatorSettings.html) will use `DRAFTV3` as default version and unchecked validation.
+Now any `matcher` method imported from [JsonSchemaValidator](http://static.javadoc.io/io.restassured/json-schema-validator/7.0.0-RC1/io/restassured/module/jsv/JsonSchemaValidatorSettings.html) will use `DRAFTV3` as default version and unchecked validation. Both settings need the [java-json-tools json-schema-validator](#the-java-json-tools-validator).
+
+`JsonSchemaValidator.settings` is a standalone setting, shared by all threads. Neither the config of a request nor a [RestAssuredClient](#restassuredclient) changes it. To use other settings for one matcher, use `using(..)`, as in [JSON Schema Validation Settings](#json-schema-validation-settings).
 
 To reset the `JsonSchemaValidator` to its default settings simply call the `reset` method:
 
@@ -394,7 +509,7 @@ public class JsonSchemaValidatorWithoutRestAssuredTest {
 }
 ```
 
-Refer to the [getting started](GattingStarted) page for more info on this.
+Refer to the [getting started](GettingStarted) page for more info on this.
 
 ### Anonymous JSON root validation ###
 
@@ -571,7 +686,7 @@ On this list we invoke a function, `find`, to return the single category that ha
 On this category we then continue by getting all the items associated with this category. 
 Since there are more than one item associated with the groceries category a list will be returned and we verify this list against the `hasItems` Hamcrest matcher.
 
-But what if you want to get the items and not validate them against a Hamcrest matcher? For this purpose you can use [XmlPath](http://static.javadoc.io/io.restassured/xml-path/7.0.0-RC1/io/restassured/path/xml/XmlPath.html):
+But what if you want to get the items and not validate them against a Hamcrest matcher? For this purpose you can use [XmlPath](http://static.javadoc.io/io.rest-assured/xml-path-gpath/7.0.0-RC1/io/restassured/path/xml/XmlPath.html):
 
 ```java
 // Get the response body as a String
@@ -652,7 +767,7 @@ then().
 ```
 
 Just as in the XML examples above we use a closure to find all books with a price less than 10 and then return the titles of all the books. 
-We then use the `hasItems` matcher to assert that the titles are the ones we expect. Using [JsonPath](http://static.javadoc.io/io.restassured/json-path/7.0.0-RC1/io/restassured/path/json/JsonPath.html) we can return the titles instead:
+We then use the `hasItems` matcher to assert that the titles are the ones we expect. Using [JsonPath](http://static.javadoc.io/io.rest-assured/json-path-gpath/7.0.0-RC1/io/restassured/path/json/JsonPath.html) we can return the titles instead:
 
 ```java
 // Get the response body as a String
@@ -699,7 +814,7 @@ then().
        body("store.book.author*.length().sum()", greaterThan(50)).
 ```
 
-And of course we can use [JsonPath](http://static.javadoc.io/io.restassured/json-path/7.0.0-RC1/io/restassured/path/json/JsonPath.html) to actually return the result:
+And of course we can use [JsonPath](http://static.javadoc.io/io.rest-assured/json-path-gpath/7.0.0-RC1/io/restassured/path/json/JsonPath.html) to actually return the result:
 
 ```java
 // Get the response body as a string
@@ -908,7 +1023,7 @@ String headerValue = response.header("headerName");
 ```
 
 ## JSON (using JsonPath) ##
-Once we have the response body we can then use the [JsonPath](http://static.javadoc.io/io.restassured/json-path/7.0.0-RC1/io/restassured/path/json/JsonPath.html) to get data from the response body:
+Once we have the response body we can then use the [JsonPath](http://static.javadoc.io/io.rest-assured/json-path-gpath/7.0.0-RC1/io/restassured/path/json/JsonPath.html) to get data from the response body:
 
 ```java
 int lottoId = from(json).getInt("lotto.lottoId");
@@ -936,12 +1051,22 @@ It's also possible to configure JsonPath statically so that all instances of Jso
 JsonPath.config = new JsonPathConfig("UTF-8");
 ```
 
+`JsonPath.config` is a standalone setting for the `JsonPath` instances you create, shared by all threads. It's never a setting of a request: the `jsonPath()` of a response, and the body expectations, use the config of the request, and a [RestAssuredClient](#restassuredclient) doesn't change `JsonPath.config`. To use another config for one `JsonPath`, use `using(..)` as above.
+
+`getObject(..)` deserializes with the first of Jackson 3, Jackson 2, Gson, Johnzon and JSON-B (Yasson) on the classpath, like [object mapping](#object-mapping), unless the config picks one. Before REST Assured 7.0.0, it tried Jackson 2 before Jackson 3. To pick Jackson 2:
+
+```java
+JsonPath.config = new JsonPathConfig().defaultParserType(JsonParserType.JACKSON_2);
+```
+
+The `jsonPath()` of a response deserializes with the object mapper type of the `ObjectMapperConfig` of the request, set with `defaultObjectMapperType(..)`, so `response.jsonPath().getObject(..)` and `response.as(..)` use the same mapper. `JAXB` and `JAKARTA_EE` only map XML, so with them `jsonPath()` picks from the classpath.
+
 You can read more about JsonPath at [this blog](http://www.jayway.com/2013/04/12/whats-new-in-rest-assured-1-8/).
 
 Note that the JsonPath implementation uses <a href='http://groovy-lang.org/processing-xml.html#_gpath'>Groovy's GPath</a> syntax and is not to be confused with Jayway's <a href='https://github.com/jayway/JsonPath'>JsonPath</a> implementation.
 
 ## XML (using XmlPath) ##
-You also have the corresponding functionality for XML using  [XmlPath](http://static.javadoc.io/io.restassured/xml-path/7.0.0-RC1/io/restassured/path/xml/XmlPath.html):
+You also have the corresponding functionality for XML using  [XmlPath](http://static.javadoc.io/io.rest-assured/xml-path-gpath/7.0.0-RC1/io/restassured/path/xml/XmlPath.html):
 
 ```java
 String xml = post("/greetXML?firstName=John&lastName=Doe").andReturn().asString();
@@ -969,11 +1094,13 @@ It's also possible to configure XmlPath statically so that all instances of XmlP
 XmlPath.config = new XmlPathConfig("UTF-8");
 ```
 
+Like `JsonPath.config`, `XmlPath.config` is a standalone setting, shared by all threads and never a setting of a request or a [RestAssuredClient](#restassuredclient). To use another config for one `XmlPath`, use `using(..)`.
+
 You can read more about XmlPath at [this blog](http://www.jayway.com/2013/04/12/whats-new-in-rest-assured-1-8/).
 
 ### Parsing HTML with XmlPath ###
 
-By configuring XmlPath with [compatibility mode](http://static.javadoc.io/io.rest-assured/xml-path/7.0.0-RC1/io/restassured/path/xml/XmlPath.CompatibilityMode.html) `HTML` you can also use the XmlPath syntax (Gpath) to parse HTML pages. For example if you want to extract the title of this HTML document:
+By configuring XmlPath with [compatibility mode](http://static.javadoc.io/io.rest-assured/xml-path-gpath/7.0.0-RC1/io/restassured/path/xml/XmlPath.CompatibilityMode.html) `HTML` you can also use the XmlPath syntax (Gpath) to parse HTML pages. For example if you want to extract the title of this HTML document:
 
 ```html
 <html>
@@ -1503,7 +1630,7 @@ then().
 
 While this may work it's not optimal. What happens when form authentication is used like this in REST Assured an additional request have to made to the server in order to retrieve the webpage with the login details. REST Assured will then try to parse this page and look for two input fields (with username and password) as well as the form action URI. This may work or fail depending on the complexity of the webpage. The form action is resolved like a browser does: a relative action is resolved against the URL of the login page (or its `<base href>`), and a missing or empty action posts to the URL of the login page. The path and query of the action are always posted to the host of the request. Before REST Assured 6.2.0 a relative action was resolved against the root, so `action="j_spring_security_check"` was posted to `/j_spring_security_check` wherever the login page was. If an additional field given to `FormAuthConfig.withAdditionalField(s)(..)` isn't on the login page, the request fails with an `IllegalArgumentException` that names the field.
 
-Besides the request for the login page, form authentication can send a request for the CSRF token page, a request that follows a redirect (302) of the login page, and the login request itself. Since REST Assured 7.0.0-RC1 these requests use the config and the proxy of your request, so for example `relaxedHTTPSValidation()`, a key store or a proxy set on the request (or in a request specification) also applies to them. When REST Assured follows a 302 of the login page itself, it only sends the cookies of the login page along when the redirect goes to the same host.
+Besides the request for the login page, form authentication can send a request for the CSRF token page, a request that follows a redirect (302) of the login page, and the login request itself. Since REST Assured 6.3.0 these requests use the config and the proxy of your request, so for example `relaxedHTTPSValidation()`, a key store or a proxy set on the request (or in a request specification) also applies to them. When REST Assured follows a 302 of the login page itself, it only sends the cookies of the login page along when the redirect goes to the same host. Since REST Assured 7.0.0 they start from the settings of the [client](#form-authentication-and-csrf-with-a-client) of your request, if it has one, and go to the base URI, port and base path of your request.
 
 A better option is to supply the these details when setting up the form authentication. A form action given to `FormAuthConfig` is used as it is. In this case one could do:
 
@@ -1607,6 +1734,10 @@ when().
 then().
         statusCode(200);
 ```
+
+A relative path of the page with the CSRF token, as in `csrf("/users/form")` or `CsrfConfig.csrfTokenPath(..)`, is sent to the base URI, port and base path of the request, also with form authentication. For example, `given().baseUri("http://localhost:8081").csrf("/users/form")` fetches the token from `http://localhost:8081/users/form`. For a request sent to a full URL, such as `post("http://localhost:8081/users")`, give the page with the CSRF token as a full URL too. Before REST Assured 7.0.0, a relative path was sent to `RestAssured.baseURI`, `port` and `basePath`.
+
+The request for the page with the CSRF token uses the config and the proxy of your request, so for example `relaxedHTTPSValidation()` or a proxy set on the request also applies to it. Before REST Assured 7.0.0, it was sent without them, except with form authentication.
 
 #### CSRF Header Token ####
 
@@ -1736,26 +1867,20 @@ when().
 
 ## OAuth ##
 
-In order to use OAuth 1 and OAuth 2 (for query parameter signing) you need to add [Scribe](https://github.com/fernandezpablo85/scribe-java) to your classpath (if you're using version 2.1.0 or older of REST Assured then please refer to the [legacy](Usage_Legacy#OAuth) documentation). In Maven you can simply add the following dependency:
-```xml
-<dependency>
-            <groupId>com.github.scribejava</groupId>
-            <artifactId>scribejava-apis</artifactId>
-            <version>2.5.3</version>
-            <scope>test</scope>
-</dependency>
-```
-
-If you're not using Maven [download](https://github.com/fernandezpablo85/scribe-java/releases) a Scribe release manually and put it in your classpath.
+Since REST Assured 7.0.0, OAuth 1 and OAuth 2 need no other dependency. Before, OAuth 1, and OAuth 2 with the token in the query string, needed [scribejava](https://github.com/scribejava/scribejava) (`com.github.scribejava:scribejava-apis`) on the classpath. You can remove it from your build if you added it for REST Assured. If you're using version 2.1.0 or older of REST Assured then please refer to the [legacy](Usage_Legacy#oauth) documentation.
 
 ### OAuth 1 ###
-OAuth 1 requires [Scribe](#oauth) in the classpath. To use auth 1 authentication you can do:
+To use OAuth 1 authentication you can do:
 ```java
-given().auth().oauth(..). ..
+given().auth().oauth(consumerKey, consumerSecret, accessToken, secretToken). ..
+```
+REST Assured signs the request itself with HMAC-SHA1, as [RFC 5849](https://www.rfc-editor.org/rfc/rfc5849) describes, and puts the signature in the `Authorization` header. To put it in the query string instead, add `OAuthSignature.QUERY_STRING`:
+```java
+given().auth().oauth(consumerKey, consumerSecret, accessToken, secretToken, OAuthSignature.QUERY_STRING). ..
 ```
 
 ### OAuth 2 ###
-Since version `2.5.0` you can use OAuth 2 authentication without depending on [Scribe](#oauth):
+Since version `2.5.0` you can use OAuth 2 authentication without depending on scribejava:
 ```java
 given().auth().oauth2(accessToken). ..
 ```
@@ -1763,7 +1888,7 @@ This will put the OAuth2 `accessToken` in a header. To be more explicit you can 
 ```java
 given().auth().preemptive().oauth2(accessToken). ..
 ```
-There reason why `given().auth().oauth2(..)` still exists is for backward compatibility (they do the same thing). If you need to provide the OAuth2 token in a query parameter you currently need [Scribe](#oauth) in the classpath. Then you can do like this:
+There reason why `given().auth().oauth2(..)` still exists is for backward compatibility (they do the same thing). If you need to provide the OAuth2 token in a query parameter you can do like this:
 ```java
 given().auth().oauth2(accessToken, OAuthSignature.QUERY_STRING). ..
 ```
@@ -1786,14 +1911,14 @@ then().
 
 The reason why you want to use a `AuthFilter` and not `Filter` is that `AuthFilters` are automatically removed when doing `given().auth().none(). ..`.
 
-You can also implement an authentication scheme. Since REST Assured 7.0.0-RC1, implement `ContextAuthenticationScheme`. It gets an `AuthenticationContext` that can set headers, answer Basic, Digest and NTLM challenges, sign with OAuth 1 and 2 and use a client certificate:
+You can also implement an authentication scheme. An `AuthenticationScheme` gets an `AuthenticationContext` that can set headers, answer Basic, Digest and NTLM challenges, sign with OAuth 1 and 2 and use a client certificate. It has a single method, so a lambda can be one:
 
 ```java
-ContextAuthenticationScheme apiKey = context -> context.header("X-Api-Key", "my-key");
+AuthenticationScheme apiKey = context -> context.header("X-Api-Key", "my-key");
 RestAssured.authentication = apiKey;
 ```
 
-A scheme that implements `authenticate(HTTPBuilder)` still works in 6.x, but that method is deprecated and isn't called by REST Assured 7.0.0. See [Preparing for REST Assured 7.0](PreparingFor70#custom-authentication-schemes).
+Since REST Assured 7.0.0, `authenticate(HTTPBuilder)` is removed, and `ContextAuthenticationScheme`, which you implemented in 6.3.0, is deprecated, since it adds nothing to `AuthenticationScheme`. It's removed in REST Assured 8.0.0, and the OpenRewrite recipe `io.restassured.UpgradeToRestAssured7` changes it to `AuthenticationScheme` in Java code. See [Preparing for REST Assured 7.0](PreparingFor70#custom-authentication-schemes).
 
 # Multi-part form data #
 When sending larger amount of data to the server it's common to use the multipart form data technique. Rest Assured provide methods called `multiPart` that allows you to specify a file, byte-array, input stream or text to upload. In its simplest form you can upload a file like this:
@@ -1864,7 +1989,7 @@ This will configure the default control name to be "something-else" instead of "
 For additional info refer to [this](http://blog.jayway.com/2011/09/15/multipart-form-data-file-uploading-made-simple-with-rest-assured/) blog post.
 
 # Object Mapping #
-REST Assured supports mapping Java objects to and from JSON and XML. For JSON you need to have either Jackson, Jackson2, Jackson3, Gson, Yasson or Johnzon in the classpath and for XML you need Jakarta EE or JAXB.
+REST Assured supports mapping Java objects to and from JSON and XML. For JSON you need to have either Jackson 3, Jackson 2, Gson, Johnzon or Yasson in the classpath and for XML you need Jakarta EE or JAXB.
 
 ## Jakarta EE ##
 
@@ -1874,14 +1999,16 @@ To use Jakarta EE for XML object mapping you need to include the following depen
 <dependency>
     <groupId>jakarta.xml.bind</groupId>
     <artifactId>jakarta.xml.bind-api</artifactId>
-    <version>3.0.1</version>
+    <version>4.0.5</version>
 </dependency>
 <dependency>
     <groupId>org.glassfish.jaxb</groupId>
     <artifactId>jaxb-runtime</artifactId>
-    <version>3.0.2</version>
+    <version>4.0.9</version>
 </dependency>
 ```
+
+Jakarta XML Binding 3.x works too.
 
 ## JAXB ##
 JAXB can be used to serialize/deserialize XML with REST Assured. From version 4.5.0 it is not included by default, so if you're using a newer version of Java, such as Java 17, you need to add these two dependencies or use [Jakarta EE](#jakarta-ee):
@@ -1933,13 +2060,18 @@ when().
 In this example REST Assured will serialize the object to JSON since the request content-type is set to "application/json". It will first try to use Jackson if found in classpath and if not Gson will be used. If you change the content-type to "application/xml" REST Assured will serialize to XML using JAXB. If no content-type is defined REST Assured will try to serialize in the following order:
 
   1. JSON using Jackson 3 (databind)
-  1. JSON using Jackson 2 (Faster Jackson (databind))
-  1. JSON using Jackson (databind)
+  1. JSON using Jackson 2 (databind)
   1. JSON using Gson
   1. JSON using Johnzon
   1. JSON-B using Eclipse Yasson
   1. XML using Jakarta EE
   1. XML using JAXB
+
+Since REST Assured 7.0.0, the [json-schema-validator](#json-schema-validation) module brings Jackson 3. So with that module on the classpath, REST Assured uses Jackson 3 for JSON, also when your project uses Jackson 2. That includes `response.jsonPath().getObject(..)`. To use Jackson 2 for all requests:
+
+```java
+RestAssured.config = RestAssuredConfig.config().objectMapperConfig(objectMapperConfig().defaultObjectMapperType(ObjectMapperType.JACKSON_2));
+```
 
 REST Assured also respects the charset of the content-type. E.g.
 
@@ -1965,7 +2097,7 @@ when().
 ```
 
 
-The message object will be serialized to JSON using Jackson (databind) (if present) or Gson (if present) with UTF-16 encoding.
+The message object will be serialized to JSON using Jackson 3 or Jackson 2 (if present) or Gson (if present) with UTF-16 encoding.
 
 ### Create JSON from a HashMap ###
 
@@ -2083,7 +2215,7 @@ RestAssured.config = RestAssuredConfig.config().objectMapperConfig(objectMapperC
         ));
 ```
 
-There are pre-defined object mapper factories for GSON, JAXB, Jakarta EE (JAXB), Jackson (1-3), Johnzon and Eclipse Yasson (JSON-B). Since REST Assured 7.0.0-RC1 the factory interfaces, such as `GsonObjectMapperFactory` above, are in the package `io.restassured.common.mapper.factory`. The ones in `io.restassured.path.json.mapper.factory` and `io.restassured.path.xml.mapper.factory` still work but are deprecated. The Jackson 1 factory is deprecated too, since Jackson 1 support is removed in REST Assured 7.0.0.
+There are pre-defined object mapper factories for GSON, JAXB, Jakarta EE (JAXB), Jackson 2 and 3, Johnzon and Eclipse Yasson (JSON-B). Since REST Assured 6.3.0 the factory interfaces, such as `GsonObjectMapperFactory` above, are in the package `io.restassured.common.mapper.factory`. The ones in `io.restassured.path.json.mapper.factory` and `io.restassured.path.xml.mapper.factory` still work but are deprecated. The Jackson 1 factory is removed in REST Assured 7.0.0, together with Jackson 1 support.
 
 ## Custom ##
 By default REST Assured will scan the classpath to find various object mappers. If you want to integrate an object mapper that is not supported by default or if you've rolled your own you can implement the
@@ -2119,7 +2251,7 @@ Parsers can also be specified per "request":
 get(..).then().using().parser("application/vnd.uoml+xml", Parser.XML). ..;
 ```
 
-and using a [response specification](sSpecification-re-use).
+and using a [response specification](#specification-re-use).
 
 # Default parser #
 Sometimes it's useful to specify a default parser, e.g. if the response doesn't contain a content-type at all:
@@ -2169,7 +2301,9 @@ You can reset to the standard baseURI (localhost), basePath (empty), standard po
 RestAssured.reset();
 ```
 
-When tests run in parallel, set these static defaults once before the tests start (for example in a `@BeforeAll` method) and don't change them while requests are being made. Put values that differ between tests in the request specification instead, for example `given().baseUri(..).port(..)` or `given(spec)`. Don't execute the same request specification from several threads at once, and make sure that filters added with `RestAssured.filters(..)` are thread safe.
+`reset()` also unbinds the [client](#parallel-tests) that `RestAssured.useClient(..)` bound to the current thread. Since it resets the static settings for every thread, use `RestAssured.resetClient()` to only unbind the client in a parallel suite.
+
+These static defaults are shared by all threads. When tests run in parallel, set them once before the tests start (for example in a `@BeforeAll` method) and don't change them while requests are being made. Put values that differ between tests in the request specification instead, for example `given().baseUri(..).port(..)` or `given(spec)`, or, if tests that run in parallel need different defaults, give each test a client of its own, as [Parallel tests](#parallel-tests) shows. Sending one request specification from many threads at once is safe, since REST Assured 7.0.0 sends a copy of it each time, but don't change one specification from several threads at once. Make sure that filters added with `RestAssured.filters(..)` are thread safe.
 
 # Specification Re-use #
 Instead of having to duplicate response expectations and/or request parameters for different tests you can re-use an entire specification. To do this you define a specification using either the [RequestSpecBuilder](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/builder/RequestSpecBuilder.html) or [ResponseSpecBuilder](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/builder/ResponseSpecBuilder.html).
@@ -2212,7 +2346,37 @@ Here the request's data is merged with the data in the "requestSpec" so the requ
 
 Merging only overwrites values that the merged specification sets itself. For example, `given().auth().oauth2("token").spec(requestSpec)` keeps the OAuth 2 token when `requestSpec` has no authentication. To remove the authentication with a specification, set it explicitly with `setAuth(new ExplicitNoAuthScheme())`. Before REST Assured 6.2.0 values such as the base URI, port and authentication were reset by a merge.
 
+A header or cookie that the request already has with the same value isn't added again by a merge, and neither is the same multipart part or filter. So merging two specifications that both set the header `X: 1` sends it once. A header with the same name and another value is still added, and a header that the `HeaderConfig` [overwrites](#header-mergingoverwriting), such as `Content-Type` or `Accept`, replaces the current one. Before REST Assured 7.0.0, equal headers and cookies were added again.
+
+Merging a response specification only changes the expectations that it sets. For example, `expect().statusCode(200).spec(responseSpec)` still checks the status code when `responseSpec` expects none. Before REST Assured 7.0.0, merging cleared the status code, status line, content type, response time, root path, default parser and log detail that the merged specification didn't set. Body expectations defined without a root path take the root path in effect where they're merged, so with `then().rootPath("x").spec(responseSpec)`, the expectation `body("y.size()", ..)` of `responseSpec` checks `x.y.size()`.
+
+## Specifications and the static settings ##
+
+`RequestSpecBuilder` and `ResponseSpecBuilder` don't copy the static settings, such as `RestAssured.baseURI`, `port`, `config`, `filters(..)`, `requestSpecification`, `rootPath` or the registered parsers. A built specification holds only what you set on the builder. The static settings, or those of a [RestAssuredClient](#restassuredclient), are added when the specification is used, with `given(requestSpec)`, `given().spec(..)`, `expect().spec(..)` or `then().spec(..)`, as they are at that time, and what you set on the builder is applied on top. So the headers and cookies of `RestAssured.requestSpecification` are sent once with `given(requestSpec)`, and a change of `RestAssured.config` after the specification was built reaches the request. `SpecificationQuerier.query(requestSpec)` shows only what was set on the builder, for example the base URI `http://localhost` and no static headers or filters. Before REST Assured 7.0.0, the builders copied the static settings when they were created.
+
+To keep a static setting in a specification, set it on the builder:
+
+```java
+RequestSpecification requestSpec = new RequestSpecBuilder().setConfig(RestAssured.config()).addParam("parameter1", "parameterValue").build();
+ResponseSpecification responseSpec = new ResponseSpecBuilder().rootPath(RestAssured.rootPath).expectStatusCode(200).build();
+```
+
+Each config type that you configured in the config of a specification wins over that of `RestAssured.config`, or of the client, where the specification is used.
+
+Some builder methods compute something right away, with the config of the builder: `setBody(..)` serializes the body (ObjectMapperConfig and EncoderConfig), `setSessionId(..)` takes the name of the session id cookie (SessionConfig), `addParam(..)`, `addQueryParam(..)` and `addFormParam(..)` take the update strategy (ParamConfig), `addMultiPart(..)` takes the default control name and file name (MultiPartConfig), and `addHeader(..)` takes which headers overwrite each other (HeaderConfig). The config of the builder is the default one unless you call `setConfig(..)`, and these aren't redone when the specification is used. If you changed one of these settings in `RestAssured.config`, call `setConfig(RestAssured.config())` before those methods:
+
+```java
+RestAssured.config = RestAssured.config().sessionConfig(sessionConfig().sessionIdName("phpsessionid"));
+
+RequestSpecification requestSpec = new RequestSpecBuilder().setConfig(RestAssured.config()).setSessionId("1234").build(); // phpsessionid=1234
+RequestSpecification other = new RequestSpecBuilder().setSessionId("1234").build(); // JSESSIONID=1234
+```
+
+`log(..)` on a builder is different: its logging filter takes its settings from the config of the request when it logs, see [Blacklist Headers from Logging](#blacklist-headers-from-logging).
+
 A specification created by `RequestSpecBuilder.build()` or `ResponseSpecBuilder.build()` can't send a request by itself. Use `given(requestSpec)`, `given().spec(requestSpec)` or `given(requestSpec, responseSpec)` instead.
+
+`given(requestSpec, responseSpec)` is the same as `given().spec(requestSpec).expect().spec(responseSpec)`: it merges both specifications into the static settings, or those of the client bound with `RestAssured.useClient(..)`, as they are when `given(..)` is called. So `RestAssured.responseSpecification` applies too. Before REST Assured 7.0.0, `given(requestSpec, responseSpec)` sent the specifications as they were built and ignored `RestAssured.responseSpecification`.
 
 ## Querying RequestSpecification ##
 Sometimes it's useful to be able to query/extract values form a RequestSpecification. For this reason you can use the `io.restassured.specification.SpecificationQuerier`. For example:
@@ -2223,6 +2387,195 @@ QueryableRequestSpecification queryable = SpecificationQuerier.query(spec);
 String headerValue = queryable.getHeaders().getValue("header");
 String param = queryable.getFormParams().get("someparam");
 ```
+
+# Parallel tests #
+
+The static settings of `RestAssured`, such as `RestAssured.baseURI`, `port`, `config` and `filters(..)`, are shared by all threads. That's fine when the tests that run in parallel use the same settings: set them once, for example in a `@BeforeAll` method, and write your tests with `given()` as usual. You don't need anything else.
+
+It's different when tests that run in parallel need different settings, for example Spring Boot test classes that each start a server on a random port. If each test sets `RestAssured.port`, the threads overwrite each other's value, and a test may send its requests to the server of another test. Since REST Assured 7.0.0, such a test can bind a [RestAssuredClient](#restassuredclient) with its own settings to the thread it runs on, with `RestAssured.useClient(..)`. The test bodies stay the same:
+
+```java
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class OrderTest {
+
+    @LocalServerPort
+    int port;
+
+    @BeforeEach
+    void useOwnPort() {
+        RestAssured.useClient(RestAssuredClient.builder().port(port).build());
+    }
+
+    @AfterEach
+    void unbindClient() {
+        RestAssured.resetClient();
+    }
+
+    @Test
+    void shows_open_orders() {
+        given().
+                queryParam("status", "open").
+        when().
+                get("/orders").
+        then().
+                statusCode(200);
+    }
+}
+```
+
+While a client is bound, `given()`, `with()`, `when()`, `expect()`, `given(requestSpec)`, `given(requestSpec, responseSpec)` and the static methods that send a request, such as `get("/orders")`, use the settings of the client instead of the static settings, on that thread. `RestAssured.resetClient()` unbinds the client. Unbind it after each test, since the thread may run other tests later. `RestAssured.reset()` also unbinds the client, but it resets the static settings for every thread, so in a parallel suite use `resetClient()`. The static fields and `RestAssured.config()` always give the static settings, whether a client is bound or not.
+
+To use a client for one request, name it with `given(client)`. This is useful when a test talks to a second service:
+
+```java
+RestAssuredClient payments = RestAssuredClient.builder().baseUri("http://localhost").port(8081).build();
+
+given(payments).queryParam("orderId", 42).when().get("/payments").then().statusCode(200);
+```
+
+A request uses the first of these that applies:
+
+1. The client named in `given(client)`.
+1. The client bound to the current thread with `RestAssured.useClient(client)`.
+1. The static settings of `RestAssured`.
+
+## Requests on other threads ##
+
+`RestAssured.useClient(..)` binds the client to the current thread only. Other threads don't inherit it, not even threads that the test starts itself, so their requests use the static settings. The binding isn't inherited on purpose: JUnit runs parallel tests on a pool of threads, and an inherited client could end up in another test.
+
+This matters with [Awaitility](https://github.com/awaitility/awaitility), which by default evaluates a condition on a thread of its own:
+
+```java
+private RestAssuredClient orders;
+
+@BeforeEach
+void useOwnPort() {
+    orders = RestAssuredClient.builder().port(port).build();
+    RestAssured.useClient(orders);
+}
+
+@Test
+void order_is_shipped_eventually() {
+    // Wrong: the condition runs on Awaitility's thread, so it uses the static settings and not the bound client
+    await().until(() -> get("/orders/42/shipment").statusCode() == 200);
+}
+```
+
+Name the client in the condition:
+
+```java
+await().until(() -> given(orders).get("/orders/42/shipment").statusCode() == 200);
+```
+
+or let Awaitility poll on the thread of the test:
+
+```java
+await().pollInSameThread().until(() -> get("/orders/42/shipment").statusCode() == 200);
+```
+
+The same goes for requests in a `CompletableFuture`, an `ExecutorService` or a thread that you start: name the client with `given(client)` there.
+
+## JUnit 5 ##
+
+JUnit 5 runs tests in parallel when you enable it, for example in `src/test/resources/junit-platform.properties`:
+
+```properties
+junit.jupiter.execution.parallel.enabled = true
+junit.jupiter.execution.parallel.mode.default = concurrent
+```
+
+JUnit runs the `@BeforeEach` methods, the test and the `@AfterEach` methods of a test on the same thread. So bind the client in `@BeforeEach`, and not in `@BeforeAll`, which may run on another thread than the tests of the class. A test that runs with `@Timeout(threadMode = Timeout.ThreadMode.SEPARATE_THREAD)`, or code in `assertTimeoutPreemptively(..)`, runs on another thread too, so name the client with `given(client)` there.
+
+## Kotlin and Scala ##
+
+With the [Kotlin extension module](Kotlin#kotlin-extension-module), `Given(client) { }` names the client:
+
+```kotlin
+Given(orders) {
+    queryParam("status", "open")
+} When {
+    get("/orders")
+} Then {
+    statusCode(200)
+}
+```
+
+With the [Scala extension module](Scala#scala-extension-module), it's `Given(client)(..)`:
+
+```scala
+Given(orders)(_.queryParam("status", "open"))
+  .When(_.get("/orders"))
+  .Then(_.statusCode(200))
+```
+
+`RestAssured.useClient(..)` works the same way from Kotlin and Scala: `Given { }` and `Given(..)` without a client then use the bound client.
+
+# RestAssuredClient #
+
+A `RestAssuredClient` is a set of settings, the same ones as the static settings of `RestAssured`: the base URI, port, base path, authentication, config, filters, request and response specification, root path, parsers and so on. It doesn't read the static settings, and it can't be changed once it's built. It has no methods to send a request: requests still start with `given()`, and the client is picked with `given(client)` or `RestAssured.useClient(client)`, as [Parallel tests](#parallel-tests) shows.
+
+## Creating a client ##
+
+`RestAssuredClient.builder()` starts from the values that `RestAssured.reset()` sets. Its methods are named like the static fields and setters of `RestAssured`, without `set`:
+
+```java
+RestAssuredClient orders = RestAssuredClient.builder().
+        baseUri("http://localhost").
+        port(8081).
+        basePath("/api").
+        authentication(basic("user", "secret")).
+        filters(new RequestLoggingFilter()).
+        build();
+```
+
+The other methods are `urlEncodingEnabled(..)`, `config(..)`, `rootPath(..)`, `requestSpecification(..)`, `responseSpecification(..)`, `defaultParser(..)`, `registerParser(..)`, `unregisterParser(..)`, `sessionId(..)`, `proxy(..)`, `replaceFiltersWith(..)`, `relaxedHTTPSValidation()`, `enableLoggingOfRequestAndResponseIfValidationFails()`, `keyStore(..)` and `trustStore(..)`. As with the static settings, the last value set wins: for example, `relaxedHTTPSValidation()` followed by `config(..)` leaves the SSL config of that config. The builder takes a copy of the request and response specification that you give it, so changing them later doesn't change the client.
+
+`RestAssured.client()` creates a client from the current static settings, the values that `given()` starts from when no client is bound. Later changes to the static settings don't reach it.
+
+A client can't be changed, but `toBuilder()` gives a builder with its values, which builds a new client:
+
+```java
+RestAssuredClient admin = orders.toBuilder().authentication(basic("admin", "secret")).build();
+RestAssuredClient otherPort = RestAssured.client().toBuilder().port(8082).build();
+```
+
+`config()` and `filters()` return the config and the filters of a client.
+
+One client can be used from many threads at once, for example from a `static final` field. Its filters are used by all its requests, so they must be thread safe. `given(client)` returns a new specification each time. Don't change one specification from several threads at once.
+
+## Connections and cookies ##
+
+A client owns no HTTP clients, connections or cookies, so there's nothing to close, and it has no `close()` method. Its requests get their HTTP client the way requests with the static settings do, by the rules of their config (see [HTTP Client Config](#http-client-config)):
+
+* The JDK client, the default, is shared by the requests with the same settings, which reuse its connections.
+* Apache HttpClient 5 gets a new client for each request, unless the config has `httpClientConfig().reuseHttpClientInstance()`. Then the requests with that config, or a copy of it, share one pooled client and, with `keepResponseCookies(true)`, its kept cookies.
+
+So two clients with the same config share its pooled client and kept cookies. That includes a client from `RestAssured.client()`, which has the static config, and so shares them with the requests that use the static settings. To give a client cookies of its own, give it a config of its own:
+
+```java
+RestAssuredClient client = RestAssuredClient.builder().
+        config(RestAssuredConfig.config().httpClient(httpClientConfig().reuseHttpClientInstance().keepResponseCookies(true))).
+        build();
+```
+
+## Clients and specifications ##
+
+A specification built with `RequestSpecBuilder` or `ResponseSpecBuilder` contains no static settings (see [Specifications and the static settings](#specifications-and-the-static-settings)), so it gets the settings of the client it's used with, and what you set on the builder is applied on top:
+
+```java
+RequestSpecification json = new RequestSpecBuilder().setContentType(ContentType.JSON).build();
+
+given(orders).spec(json).body(order).when().post("/orders"); // the base URI, port and base path of orders
+given().spec(json).body(order).when().post("/orders");       // the bound client, or the static settings
+```
+
+`given(requestSpec, responseSpec)` merges the specifications into the bound client, or the static settings. To use it with a named client, write `given(client).spec(requestSpec).expect().spec(responseSpec)`.
+
+The responses of a client are validated with the root path and the response specification of the client.
+
+## Form authentication and CSRF with a client ##
+
+[Form authentication](#form-authentication) and [CSRF](#csrf) send extra requests, such as the request for the login page or for the page with the CSRF token. These requests start from the settings of the client of the request, without its authentication, as they start from the static settings when no client is used. They also use the config and the proxy of the request, and go to its base URI, port and base path.
 
 # Filters #
 A filter allows you to inspect and alter a request before it's actually committed and also inspect and [alter](#response-builder) the response before it's returned to the expectations. You can regard it as an "around advice" in AOP terms. Filters can be used to implement custom authentication schemes, session management, logging etc. To create a filter you need to implement the [io.restassured.filter.Filter](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/filter/Filter.html) interface. To use a filter you can do:
@@ -2235,6 +2588,8 @@ There are a couple of filters provided by REST Assured that are ready to use:
   1. `io.restassured.filter.log.RequestLoggingFilter`: A filter that'll print the request specification details.
   1. `io.restassured.filter.log.ResponseLoggingFilter`: A filter that'll print the response details if the response matches a given status code.
   1. `io.restassured.filter.log.ErrorLoggingFilter`: A filter that'll print the response body if an error occurred (status code is between 400 and 500).
+
+A logging filter created without a pretty-print argument, such as `new ResponseLoggingFilter()` or `new RequestLoggingFilter(LogDetail.BODY, stream)`, pretty prints the body if the log config of the request has pretty printing enabled (`logConfig().enablePrettyPrinting(..)`, enabled by default) when it logs. That's the log config of `given().config(..)`, of the [client](#restassuredclient) of the request, or `RestAssured.config`. Before REST Assured 7.0.0, `ResponseLoggingFilter` and `ErrorLoggingFilter` took the setting of `RestAssured.config` when they were created, and `RequestLoggingFilter` always pretty printed.
 
 ### Ordered Filters
 
@@ -2355,6 +2710,12 @@ The response log will the print:
     Multiparts:     <none>
     Body:           <none>
 
+The logging filter of `log()`, as in `given().log().headers()`, and of `RequestSpecBuilder.log(..)`, takes the blacklisted headers, the print stream, the URL encoding of the request URI and pretty printing from the config of the request when it logs. So a blacklist in `RestAssured.config`, in the config of a [client](#restassuredclient), or set with `given().config(..)` after `log()`, applies. Pretty printing that you give explicitly, as in `log().body(false)`, still wins. Before REST Assured 7.0.0, `log()` took these settings from the config as it was when `log()` was called.
+
+The response log hides the blacklisted headers too, whichever way you log it: `then().log()`, `expect().log()`, `ResponseSpecBuilder.log(..)`, [logging if validation fails](#log-if-validation-fails), the response logs of form authentication and CSRF, and a `ResponseLoggingFilter` or `ErrorLoggingFilter` that you create without blacklisted headers. They take the blacklist from the config of the request when they log. Before REST Assured 7.0.0, only `then().log()` hid them in the response log. Blacklisted headers that you give to the constructor of a logging filter are matched ignoring case, like those of `blacklistHeader(..)`, so they're hidden also when the HTTP client gives the header names in lower case, as the JDK client does.
+
+To hide `Authorization`, `Proxy-Authorization` and `Cookie`, use `logConfig().blacklistDefaultSensitiveHeaders()`.
+
 # Root path #
 To avoid duplicated paths in body expectations you can specify a root path. E.g. instead of writing:
 ```java
@@ -2373,7 +2734,7 @@ you can use a root path and do:
 when().
         get("/something").
 then().
-         rootPath("x.y"). // You can also use the "root" method
+         rootPath("x.y").
          body("firstName", is(..)).
          body("lastName", is(..)).
          body("age", is(..)).
@@ -2384,7 +2745,7 @@ You can also set a default root path using:
 RestAssured.rootPath = "x.y";
 ```
 
-In more advanced use cases it may also be useful to append additional root arguments to existing root arguments. To do this you can use the `appendRoot` method, for example:
+In more advanced use cases it may also be useful to append additional root arguments to existing root arguments. To do this you can use the `appendRootPath` method, for example:
 ```java
 when().
          get("/jsonStore").
@@ -2405,6 +2766,8 @@ then().
          detachRootPath("category").
          body("size()", equalTo(1));
 ```
+
+Since REST Assured 7.0.0, the short forms `root(..)`, `noRoot()`, `appendRoot(..)` and `detachRoot(..)`, deprecated since REST Assured 4.0.0, are removed, and so is `setRoot(..)` of `JsonPath` and `XmlPath`. Use `rootPath(..)`, `noRootPath()`, `appendRootPath(..)`, `detachRootPath(..)` and `setRootPath(..)`.
 
 # Path arguments #
 Path arguments are useful in situations where you have e.g. pre-defined variables that constitutes the path. For example
@@ -2475,6 +2838,8 @@ given().spec(spec). ..
 given().spec(spec). .. 
 ```
 
+The session id name of `setSessionId(..)` comes from the config of the builder, not from `RestAssured.config`. If you changed it there, call `setConfig(RestAssured.config())` before `setSessionId(..)`, see [Specifications and the static settings](#specifications-and-the-static-settings).
+
 It's also possible to get the session id from the response object:
 ```java
 String sessionId = get("/something").sessionId();
@@ -2508,7 +2873,7 @@ String sessionId = sessionFilter.getSessionId();
 ```
 
 # SSL #
-In most situations SSL should just work out of the box thanks to the excellent work of HTTP Builder and HTTP Client. There are however some cases where you'll run into trouble. You may for example run into a SSLPeerUnverifiedException if the server is using an invalid certificate. The easiest way to workaround this is to use "relaxed HTTPs validation". For example:
+In most situations SSL should just work out of the box. There are however some cases where you'll run into trouble. You may for example run into an SSLException if the server is using an invalid certificate. The easiest way to workaround this is to use "relaxed HTTPs validation". For example:
 ```java
 given().relaxedHTTPSValidation().when().get("https://some_server.com"). .. 
 ```
@@ -2565,6 +2930,14 @@ A `KeyStore` that you have already loaded can also be used as key store, with `g
 
 You can also define a trust store and a key store in a re-usable [specification](#specification-re-use).
 
+To send a client certificate from a key store file that is also the trust store, you can use certificate authentication:
+
+```java
+RestAssured.authentication = certificate("/pathToJksInClassPath", <password>);
+```
+
+`RestAssured.certificate(certURL, password)` takes the other SSL settings, such as the key store type, relaxed HTTPS validation and the host name verifier, from the `SSLConfig` of the request when the request is sent: that of `given().config(..)` if the request has one, else that of the [client](#restassuredclient) of the request, else that of `RestAssured.config`. Before REST Assured 7.0.0, it took those of `RestAssured.config` when `certificate(..)` was called, so a config set afterwards didn't apply. `given().auth().certificate(certURL, password)`, and the `certificate(..)` methods that take a `CertificateAuthSettings`, work as before.
+
 You can find a working example [here](https://github.com/rest-assured/rest-assured/blob/master/examples/rest-assured-itest-java/src/test/java/io/restassured/itest/java/SSLTest.java).
 
 For more advanced SSL Configuration refer to the [SSL Configuration](#ssl-config) section.
@@ -2615,13 +2988,13 @@ Actually you don't even have to specify the hostname if the server is running on
 given().proxy(8888). .. // Will assume localhost
 ```
 
-To use HTTPS you need to supply a third parameter (scheme) or use the `io.restassured.specification.ProxySpecification`. For example:
+To connect to the proxy itself over TLS you need to supply a third parameter (scheme) or use the `io.restassured.specification.ProxySpecification`. For example:
 
 ```java
 given().proxy(host("localhost").withScheme("https")). ..
 ```
 
-where `host` is statically imported from `io.restassured.specification.ProxySpecification`.
+where `host` is statically imported from `io.restassured.specification.ProxySpecification`. Since REST Assured 7.0.0 this needs Apache HttpClient 5 (`http-client-apache5`, see [HTTP Client Config](#http-client-config)), which uses the SSL settings of the request for the proxy too. The JDK client, the default, can't connect to a proxy over TLS. An `https` URL goes through a proxy with the scheme `http` as well.
 
 Starting from version 2.7.0 you can also specify preemptive basic authentication for proxies. For example:
   
@@ -2714,7 +3087,7 @@ RestAssured.config = config(config().decoderConfig(decoderConfig().defaultCharse
 This will assume UTF-16 encoding for "application/xml" content-types that does explicitly specify a charset. By default all JSON content-types use UTF-8 when the response doesn't specify a charset, as [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259) requires. This covers `application/json`, `text/json`, `application/json` with extra parameters (such as `application/json; version=1`), and since REST Assured 6.1.0 every `+json` type, such as `application/problem+json` or `application/hal+json`. A charset you configure with `defaultCharsetForContentType` takes precedence. Before REST Assured 6.2.0 `defaultCharsetForContentType` also changed the default content charset for every other content type. Call `defaultContentCharset(..)` too if you relied on that.
 
 ## Session Config ##
-With the session config you can configure the default session id name that's used by REST Assured. The default session id name is `JSESSIONID` and you only need to change it if the name in your application is different and you want to make use of REST Assured's [session support](#Session_support). Usage:
+With the session config you can configure the default session id name that's used by REST Assured. The default session id name is `JSESSIONID` and you only need to change it if the name in your application is different and you want to make use of REST Assured's [session support](#session-support). Usage:
 
 ```java
 RestAssured.config = RestAssured.config().sessionConfig(new SessionConfig().sessionIdName("phpsessionid"));
@@ -2726,18 +3099,20 @@ Redirect configuration can also be specified using the DSL. E.g.
 given().redirects().max(12).and().redirects().follow(true).when(). .. 
 ```
 
-By default only redirects of GET and HEAD requests are followed. Since REST Assured 7.0.0-RC1 you can follow redirects of POST, PUT, DELETE and other requests too:
+By default only redirects of GET and HEAD requests are followed. Since REST Assured 6.3.0 you can follow redirects of POST, PUT, DELETE and other requests too:
 
 ```java
 RestAssured.config = RestAssured.config().redirect(redirectConfig().followRedirectsForAllMethods(true));
 ```
 
 ## Connection Config ##
-Lets you configure connection settings for REST Assured. For example if you want to force-close the Apache HTTP Client connection after each response. You may want to do this if you make a lot of fast consecutive requests with small amount of data in the response. However if you're downloading (especially large amounts of) chunked data you must not close connections after each response. By default connections are _not_ closed after each response.
+Lets you configure connection settings for REST Assured. For example if you want to close the connections of the HTTP client after each response, so that each request gets a new client. You may want to do this if a server, or a proxy in between, doesn't cope with connections that are reused. By default connections are _not_ closed after each response, and the JDK HTTP client, the default, reuses them for the requests that follow.
 
 ```java
 RestAssured.config = RestAssured.config().connectionConfig(connectionConfig().closeIdleConnectionsAfterEachResponse());
 ```
+
+`closeIdleConnectionsAfterEachResponseAfter(idleTime, timeUnit)` closes, after each response, only the connections that have been idle for longer than the idle time. It works with Apache HttpClient 5 (`http-client-apache5`) and `httpClientConfig().reuseHttpClientInstance()`. The JDK client closes idle connections after a time that it decides itself, so there it has no effect, and REST Assured logs a warning once.
 
 ## Json Config ##
 [JsonPathConfig](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/path/json/config/JsonPathConfig.html) allows you to configure the Json settings either when used by REST Assured or by [JsonPath](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/path/json/JsonPath.html). It let's you configure how JSON numbers should be treated.
@@ -2745,17 +3120,60 @@ RestAssured.config = RestAssured.config().connectionConfig(connectionConfig().cl
 RestAssured.config = RestAssured.config().jsonConfig(jsonConfig().numberReturnType(NumberReturnType.BIG_DECIMAL))
 ```
 
-Import `NumberReturnType` from `io.restassured.common.config`. `JsonPathConfig.NumberReturnType` is deprecated since REST Assured 7.0.0-RC1.
+Import `NumberReturnType` from `io.restassured.common.config`. `JsonPathConfig.NumberReturnType` is deprecated since REST Assured 6.3.0.
 
 ## HTTP Client Config ##
-Let's you configure properties for the HTTP Client instance that REST Assured will be using when executing requests. By default REST Assured creates a new instance of http client for each "given" statement. To configure reuse do the following:
+Lets you configure the HTTP client that REST Assured sends the requests with. Since REST Assured 7.0.0 that's the JDK's `java.net.http.HttpClient` by default, from the `http-client-jdk` module that `rest-assured` depends on.
+
+To send the requests with Apache HttpClient 5 instead, which behaves more like Apache HttpClient 4 that REST Assured used before 7.0.0, add `http-client-apache5` to your test dependencies:
+
+Maven:
+```xml
+<dependency>
+      <groupId>io.rest-assured</groupId>
+      <artifactId>http-client-apache5</artifactId>
+      <version>7.0.0-RC1</version>
+      <scope>test</scope>
+</dependency>
+```
+
+Gradle:
+```groovy
+testImplementation 'io.rest-assured:http-client-apache5:7.0.0-RC1'
+```
+
+REST Assured then uses it. You can still pick the client for all requests, or for one:
+
+```java
+RestAssured.config = RestAssured.config().httpClient(httpClientConfig().client(HttpClientType.APACHE5));
+given().config(RestAssured.config().httpClient(httpClientConfig().client(HttpClientType.JDK))). ..
+```
+
+or with the system property `-Drestassured.http.client=jdk` or `-Drestassured.http.client=apache5`. See [The HTTP client](ReleaseNotes70#the-http-client) in the release notes for how REST Assured picks the client, the versions of Apache HttpClient 5 it supports, and how the two clients differ from each other and from Apache HttpClient 4.
+
+The JDK client is shared by all requests with the same settings, so they reuse its connections. Apache HttpClient 5 gets a new client, and so a new connection, for each request, as HttpClient 4 did. To reuse one client and its connections for the requests instead:
 ```java
 RestAssured.config = RestAssured.config().httpClient(httpClientConfig().reuseHttpClientInstance());
 ```
 
-The reused HTTP client is reconfigured by every request, so don't use it for requests that run at the same time, for example in parallel tests.
+To customize the client beyond the settings below, use the builder of its library. For the JDK client that's `java.net.http.HttpClient.Builder`:
 
-Since REST Assured 7.0.0-RC1 you can set timeouts and other HTTP settings directly:
+```java
+RestAssured.config = RestAssured.config().httpClient(httpClientConfig()
+        .customizeClient(java.net.http.HttpClient.Builder.class, builder -> builder.executor(executor)));
+```
+
+For Apache HttpClient 5 it's `org.apache.hc.client5.http.impl.classic.HttpClientBuilder`:
+
+```java
+RestAssured.config = RestAssured.config().httpClient(httpClientConfig()
+        .customizeClient(HttpClientBuilder.class, builder -> builder.addRequestInterceptorFirst(
+                (request, entity, context) -> request.addHeader("X-Trace-Id", traceId))));
+```
+
+A customizer can't turn on retries, redirects, cookies or decompression, since REST Assured does those itself. See [Customizing the client](ReleaseNotes70#customizing-the-client) for what each setting of `HttpClientBuilder` does, for example how to limit the connections.
+
+Since REST Assured 6.3.0 you can set timeouts and other HTTP settings directly:
 
 ```java
 RestAssured.config = RestAssured.config().httpClient(httpClientConfig()
@@ -2766,7 +3184,69 @@ RestAssured.config = RestAssured.config().httpClient(httpClientConfig()
 
 `keepResponseCookies(true)` sends the cookies a response sets in the requests that follow it, for example when a redirect is followed (by default they're not kept). `cookieDatePatterns(..)` sets the date formats for reading a non-standard `expires` attribute of those cookies, `expectContinue(true)` sends `Expect: 100-continue`, and `multipartMode(..)` sets how multipart requests are encoded.
 
-These replace the HttpClient 4 parameters, such as `setParam(CoreConnectionPNames.CONNECTION_TIMEOUT, 5000)`, which are deprecated. `httpClientFactory(..)`, which supplies your own HttpClient 4 instance, is deprecated too, since REST Assured 7.0.0 no longer uses HttpClient 4. See [Preparing for REST Assured 7.0](PreparingFor70#httpclient-4-parameters) for the full list.
+These replace the HttpClient 4 parameters, such as `setParam(CoreConnectionPNames.CONNECTION_TIMEOUT, 5000)`, which are deprecated and removed in REST Assured 8.0.0. A parameter without a replacement fails the request. See [Preparing for REST Assured 7.0](PreparingFor70#httpclient-4-parameters) for the full list. `httpClientFactory(..)`, which supplied your own HttpClient 4 instance, is removed in REST Assured 7.0.0.
+
+### Writing your own HTTP client ###
+
+If neither the JDK client nor Apache HttpClient 5 fits, for example because you want to send the requests with OkHttp, you can plug in your own client. You implement two interfaces from `io.restassured.common.spi.http` in `rest-assured-common`: a provider that creates clients, and the client itself.
+
+```java
+public class MyHttpClientProvider implements HttpClientProvider {
+    public String name() { return "my-client"; }               // what users pick it by
+    public String displayName() { return "My HTTP client"; }   // shown in messages
+    public String artifact() { return "com.example:rest-assured-my-client"; }
+    public String libraryDescription() { return "My HTTP client 1.2.3"; }
+    public ClientSharing sharing() { return ClientSharing.SHARED; } // or PER_REQUEST
+    public Class<?> builderType() { return null; }              // the builder that customizeClient(..) gets, if any
+
+    public HttpClientInstance newClient(ClientSettings settings) {
+        return new MyHttpClientInstance(settings);
+    }
+}
+
+class MyHttpClientInstance implements HttpClientInstance {
+    MyHttpClientInstance(ClientSettings settings) {
+        // Set up your library with settings.tls(), proxy(), connectTimeout() and so on,
+        // and run settings.customizers() on its builder with customizer.applyTo(builder)
+    }
+
+    public HttpResponse send(HttpRequest request) throws IOException {
+        // Send request.method(), uri(), headers() and body() with your library, then return
+        // the status, the headers and the body stream as they arrived
+        return new HttpResponse("HTTP/1.1", statusCode, reasonPhrase, headers, contentLength, bodyStream, libraryResponse::close);
+    }
+
+    public void close() {
+        // Close your library's client
+    }
+}
+```
+
+The one thing to keep in mind is that your client should send exactly the request it gets and nothing more. REST Assured follows redirects, answers authentication challenges, keeps cookies and decodes gzip itself, so your client must not do any of that, and it shouldn't retry. If the request has a body, add its content type as a `Content-Type` header unless the request already has one. When connecting or waiting for the response times out, throw `ConnectionTimeoutException` or `ResponseTimeoutException`. When your library can't do something that's asked of it, such as NTLM, throw `UnsupportedFeatureException` instead of quietly doing something else. The javadoc of `HttpClientInstance` has the full list.
+
+Your jar also needs two files so that REST Assured can find the provider. The first is `META-INF/services/io.restassured.common.spi.http.HttpClientProvider`, with the class name of your provider:
+
+```
+com.example.MyHttpClientProvider
+```
+
+The second is `META-INF/rest-assured/http-client/com.example.MyHttpClientProvider.properties`:
+
+```
+artifact=com.example:rest-assured-my-client
+version=1.0.0
+http-spi-revision=1
+```
+
+`http-spi-revision` is the revision of the interfaces you built against, `HttpClientSpi.REVISION`, which is 1 in REST Assured 7.0.0. REST Assured refuses a client built for another revision, and tells you so, rather than failing halfway through a request.
+
+REST Assured never picks a client like this on its own, so you name it:
+
+```java
+RestAssured.config = RestAssured.config().httpClient(httpClientConfig().client("my-client"));
+```
+
+`client(MyHttpClientProvider.class)` and `-Drestassured.http.client=my-client` work too. In OSGi, REST Assured finds the provider with `ServiceLoader`, which needs a ServiceLoader Mediator such as Apache Aries SPI Fly. For complete examples, look at [http-client-jdk](https://github.com/rest-assured/rest-assured/tree/master/modules/http-client-jdk) and [http-client-apache5](https://github.com/rest-assured/rest-assured/tree/master/modules/http-client-apache5).
 
 ## SSL Config ##
 The [SSLConfig](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/config/SSLConfig.html) allows you to specify more advanced SSL configuration such as truststore, keystore type and host name verifier. For example:
@@ -2774,13 +3254,13 @@ The [SSLConfig](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/
 RestAssured.config = RestAssured.config().sslConfig(sslConfig().with().keystoreType(<type>).and().strictHostnames());
 ```
 
-Since REST Assured 7.0.0-RC1 you can also give it a `javax.net.ssl.SSLContext` and a `javax.net.ssl.HostnameVerifier`:
+Since REST Assured 6.3.0 you can also give it a `javax.net.ssl.SSLContext` and a `javax.net.ssl.HostnameVerifier`:
 
 ```java
 RestAssured.config = RestAssured.config().sslConfig(sslConfig().sslContext(sslContext).hostnameVerifier(hostnameVerifier));
 ```
 
-Host names are still verified strictly by default when you set an `SSLContext`. `sslSocketFactory(..)` and `x509HostnameVerifier(..)`, which take Apache HttpClient 4 types, are deprecated.
+Host names are still verified strictly by default when you set an `SSLContext`. `sslSocketFactory(..)` and `x509HostnameVerifier(..)`, which took Apache HttpClient 4 types, are removed in REST Assured 7.0.0.
 
 ## Param Config ##
 [ParamConfig](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/config/ParamConfig.html) allows you to configure how different parameter types should be updated on "collision". By default all parameters are merged so if you do:
@@ -2806,7 +3286,7 @@ REST Assured will now replace `param1` with `value2` (since it's written last) i
 given().config(config().paramConfig(paramConfig().replaceAllParameters())). ..
 ```
 
-This is also supported in the [Spring Mock Mvc Module](#spring-mock-mvc-module) (but the config there is called [MockMvcParamConfig](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/config/MockMvcParamConfig.html)).
+This is also supported in the [Spring Mock Mvc Module](Spring#spring-mock-mvc-module) (but the config there is called [MockMvcParamConfig](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/config/MockMvcParamConfig.html)).
 
 ## Failure Config ##
 
@@ -2856,8 +3336,8 @@ For more information refer to the [javadoc](http://static.javadoc.io/io.rest-ass
 
 You can also have a look at some code examples:
   * REST Assured [tests](https://github.com/rest-assured/rest-assured/tree/master/examples/rest-assured-itest-java/src/test/java/io/restassured/itest/java)
-  * [JsonPathTest](https://github.com/rest-assured/rest-assured/blob/master/json-path/src/test/java/io/restassured/path/json/JsonPathTest.java)
-  * [XmlPathTest](https://github.com/rest-assured/rest-assured/blob/master/xml-path/src/test/java/io/restassured/path/xml/XmlPathTest.java)
+  * [JsonPathTest](https://github.com/rest-assured/rest-assured/blob/master/json-path-gpath/src/test/java/io/restassured/path/json/JsonPathTest.java)
+  * [XmlPathTest](https://github.com/rest-assured/rest-assured/blob/master/xml-path-gpath/src/test/java/io/restassured/path/xml/XmlPathTest.java)
 
 If you need support then join the [mailing list](http://groups.google.com/group/rest-assured).
 

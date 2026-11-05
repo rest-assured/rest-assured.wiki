@@ -1,8 +1,8 @@
 # Preparing for REST Assured 7.0 #
 
-REST Assured 7.0.0 removes Apache HttpClient 4 and Groovy from the default dependencies. It sends requests with the JDK's own HTTP client, and the path engine (GPath) becomes a dependency that you add yourself. REST Assured 7.0.0-RC1 adds a replacement for everything that 7.0.0 removes, so you can move your code over while it still compiles on 6.x. After that, upgrading to 7.0.0 is mostly a matter of changing the version and adding a dependency.
+REST Assured 7.0.0 removes Apache HttpClient 4 and Groovy from the default dependencies. It sends requests with the JDK's own HTTP client, and the path engine (GPath) becomes a dependency that you add yourself. REST Assured 6.3.0 adds a replacement for everything that 7.0.0 removes, so you can move your code over while it still compiles on 6.x. After that, upgrading to 7.0.0 is mostly a matter of changing the version and adding a dependency.
 
-This page lists what to change on 7.0.0-RC1. Most of it can be done automatically with the [OpenRewrite recipe](#let-openrewrite-do-it).
+This page lists what to change on 6.3.0. Most of it can be done automatically with the [OpenRewrite recipe](#let-openrewrite-do-it). The [release notes for 7.0.0](ReleaseNotes70#upgrading-to-70) say how to upgrade once you're done.
 
 ## Contents
 1. [Let OpenRewrite do it](#let-openrewrite-do-it)
@@ -12,6 +12,8 @@ This page lists what to change on 7.0.0-RC1. Most of it can be done automaticall
 1. [Custom authentication schemes](#custom-authentication-schemes)
 1. [Object mapper factories and NumberReturnType](#object-mapper-factories-and-numberreturntype)
 1. [Jackson 1](#jackson-1)
+1. [Root path methods deprecated since 4.0](#root-path-methods-deprecated-since-40)
+1. [Jackson 2 and Jackson 3](#jackson-2-and-jackson-3)
 
 ## Let OpenRewrite do it
 
@@ -21,7 +23,7 @@ With Maven, run this in your project:
 
 ```bash
 mvn -U org.openrewrite.maven:rewrite-maven-plugin:run \
-  -Drewrite.recipeArtifactCoordinates=io.rest-assured:rest-assured-openrewrite:7.0.0-RC1 \
+  -Drewrite.recipeArtifactCoordinates=io.rest-assured:rest-assured-openrewrite:6.3.0 \
   -Drewrite.activeRecipes=io.restassured.MigrateRestAssured6Deprecations
 ```
 
@@ -37,7 +39,7 @@ rewrite {
 }
 
 dependencies {
-    rewrite("io.rest-assured:rest-assured-openrewrite:7.0.0-RC1")
+    rewrite("io.rest-assured:rest-assured-openrewrite:6.3.0")
 }
 ```
 
@@ -45,18 +47,18 @@ Then run `gradle rewriteRun`. Review the changes with `git diff` before you comm
 
 ## Use the new artifact names
 
-In 7.0.0, `json-path` and `xml-path` are renamed to `json-path-gpath` and `xml-path-gpath`. From 7.0.0-RC1 you can use the new names already. In 6.x they resolve to `json-path` and `xml-path`, so nothing changes until you upgrade:
+In 7.0.0, `json-path` and `xml-path` are renamed to `json-path-gpath` and `xml-path-gpath`. From 6.3.0 you can use the new names already. In 6.x they resolve to `json-path` and `xml-path`, so nothing changes until you upgrade:
 
 ```xml
 <dependency>
     <groupId>io.rest-assured</groupId>
     <artifactId>json-path-gpath</artifactId>
-    <version>7.0.0-RC1</version>
+    <version>6.3.0</version>
     <scope>test</scope>
 </dependency>
 ```
 
-Gradle: `testImplementation("io.rest-assured:json-path-gpath:7.0.0-RC1")`.
+Gradle: `testImplementation("io.rest-assured:json-path-gpath:6.3.0")`.
 
 Maven prints a warning that `json-path-gpath` has been relocated to `json-path`. That's expected in 6.x. In 7.0.0 you need `json-path-gpath` (and `xml-path-gpath` if you assert on XML or HTML) to keep using paths such as `body("lotto.lottoId", equalTo(5))`, `path(..)` and `jsonPath()` as before.
 
@@ -122,7 +124,7 @@ Host names are verified strictly with an `SSLContext`, as before. Use `allowAllH
 
 ## Custom authentication schemes
 
-In 7.0.0, an `AuthenticationScheme` gets an `AuthenticationContext` instead of the `HTTPBuilder`, which exposes HttpClient 4. From 7.0.0-RC1, implement `ContextAuthenticationScheme` instead:
+In 7.0.0, an `AuthenticationScheme` gets an `AuthenticationContext` instead of the `HTTPBuilder`, which exposes HttpClient 4. From 6.3.0, implement `ContextAuthenticationScheme` instead:
 
 ```java
 // Before
@@ -135,6 +137,8 @@ ContextAuthenticationScheme scheme = context -> context.header("X-Api-Key", apiK
 `AuthenticationContext` can set a header, answer Basic, Digest and NTLM challenges, sign with OAuth 1 and 2, and use a client certificate.
 
 If you extend one of REST Assured's own schemes, such as `PreemptiveBasicAuthScheme`, and override `authenticate(HTTPBuilder)`, override `authenticate(AuthenticationContext)` instead. REST Assured 7.0.0 calls only that method, so your override of `authenticate(HTTPBuilder)` would be silently skipped. The OpenRewrite recipe marks these classes.
+
+In 7.0.0, `AuthenticationScheme` itself has only the method `authenticate(AuthenticationContext)`, so it takes the same lambda, and `ContextAuthenticationScheme` is deprecated. You only need `ContextAuthenticationScheme` while your code must compile on 6.x. It's removed in REST Assured 8.0.0, and the OpenRewrite recipe `io.restassured.UpgradeToRestAssured7` changes it to `AuthenticationScheme` when you upgrade, see the [release notes](ReleaseNotes70#let-openrewrite-do-it).
 
 ## Object mapper factories and NumberReturnType
 
@@ -165,3 +169,33 @@ objectMapperConfig().jackson2ObjectMapperFactory({ type, charset -> new ObjectMa
 ## Jackson 1
 
 Jackson 1 support is removed in 7.0.0, so `ObjectMapperConfig.jackson1ObjectMapperFactory(..)`, `JsonPathConfig.jackson1ObjectMapperFactory(..)` and `JsonPath.using(Jackson1ObjectMapperFactory)` are deprecated. Move to Jackson 2 or 3.
+
+## Root path methods deprecated since 4.0
+
+The short root path methods, deprecated since REST Assured 4.0.0, are removed in 7.0.0. Their replacements are in 6.3.0 already:
+
+| Deprecated | Use instead |
+|---|---|
+| `root(..)` | `rootPath(..)` |
+| `noRoot()` | `noRootPath()` |
+| `appendRoot(..)` | `appendRootPath(..)` |
+| `detachRoot(..)` | `detachRootPath(..)` |
+| `JsonPath.setRoot(..)` and `XmlPath.setRoot(..)` | `setRootPath(..)` |
+
+The first four are methods of `then()`, `expect()` and `ResponseSpecification`, and of the validatable responses of `RestAssuredMockMvc` and `RestAssuredWebTestClient`. In 6.x, `expect().appendRoot(path)` detaches the path instead of appending it, so check what your test expects when you change it to `appendRootPath(path)`.
+
+`MigrateRestAssured6Deprecations` doesn't rename these methods. The OpenRewrite recipe `io.restassured.UpgradeToRestAssured7` renames them in Java code when you upgrade, see the [release notes](ReleaseNotes70#let-openrewrite-do-it).
+
+## Jackson 2 and Jackson 3
+
+If your tests have both Jackson 2 and Jackson 3 on the classpath, for example because REST Assured 7.0.0's `json-schema-validator` brings Jackson 3, REST Assured 7.0.0 uses Jackson 3 for `as(..)`, as 6.x does, and also for `getObject(..)` of `JsonPath` and `response.jsonPath()`, which use Jackson 2 in 6.x. To keep Jackson 2, set this on 6.3.0 already. It works the same in 7.0.0:
+
+```java
+// For as(..) and body(..), and in 7.0.0 for response.jsonPath() too
+RestAssured.config = RestAssured.config().objectMapperConfig(objectMapperConfig().defaultObjectMapperType(ObjectMapperType.JACKSON_2));
+
+// For the JsonPath instances that you create, such as JsonPath.from(json)
+JsonPath.config = new JsonPathConfig().defaultParserType(JsonParserType.JACKSON_2);
+```
+
+See [JsonPath prefers Jackson 3](ReleaseNotes70#jsonpath-prefers-jackson-3) in the release notes.

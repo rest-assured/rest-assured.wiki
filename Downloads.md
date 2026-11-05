@@ -1,21 +1,10 @@
 # Downloads #
 
-Google no longer accepts uploading of new binaries to the Google Code page so the files are now hosted at [Bintray](https://bintray.com/johanhaleby/generic/rest-assured).
+Every REST Assured module is on Maven Central, under the group id `io.rest-assured`: [search Maven Central](https://central.sonatype.com/namespace/io.rest-assured), or browse the [repository](https://repo1.maven.org/maven2/io/rest-assured/).
 
-## Current direct downloads ##
-| File | Description |
-|:-----|:------------|
-| [rest-assured-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/rest-assured-7.0.0-RC1-dist.zip)  |   REST Assured 7.0.0-RC1 (including source and javadocs and dependencies, XmlPath and JsonPath) |
-| [json-path-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/json-path-7.0.0-RC1-dist.zip)  | JsonPath 7.0.0-RC1 (standalone, including source and javadocs and dependencies) |
-| [xml-path-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/xml-path-7.0.0-RC1-dist.zip)  | XmlPath 7.0.0-RC1 (standalone, including source and javadocs and dependencies) |
-| [spring-mock-mvc-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/spring-mock-mvc-7.0.0-RC1-dist.zip)  | Spring Mock MVC Module 7.0.0-RC1 (including source and javadocs and dependencies. Requires REST Assured!)  |
-| [spring-web-test-client-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/spring-web-test-client-7.0.0-RC1-dist.zip)  | Spring WebTestClient Module 7.0.0-RC1 (including source and javadocs and dependencies. Requires REST Assured!)  |
-| [json-schema-validator-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/json-schema-validator-7.0.0-RC1-dist.zip)  | Json Schema Validator Module 7.0.0-RC1 (standalone, including source and javadocs and dependencies)  |
-| [scala-support-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/scala-support-7.0.0-RC1-dist.zip)  | Scala Support Module 7.0.0-RC1 (standalone, including source and javadocs and dependencies)  |
-| [kotlin-extensions-7.0.0-RC1-dist.zip](http://dl.bintray.com/johanhaleby/generic/kotlin-extensions-7.0.0-RC1-dist.zip)  | Kotlin Extensions Module 7.0.0-RC1 (standalone, including source and javadocs and dependencies)  |
+Use a build tool such as Maven or Gradle, see [Getting Started](GettingStarted) and [Which module do I need](Modules). It also downloads the dependencies of each module, which you otherwise download yourself and put on your class path next to the REST Assured jars.
 
-## Other versions ##
-If you want to download another version goto the REST Assured page on [Bintray](https://bintray.com/johanhaleby/generic/rest-assured).
+REST Assured no longer publishes distribution zip files, and Bintray, where they were, has shut down.
 
 ## Legacy versions ##
 If you're looking for legacy versions of REST Assured (version 2.2.0 and below) have a look in the old  <a href='https://code.google.com/p/rest-assured/downloads/list?can=1&q=&colspec=Filename+Summary+Uploaded+ReleaseDate+Size+DownloadCount'>download page</a>.

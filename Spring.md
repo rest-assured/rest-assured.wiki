@@ -16,6 +16,7 @@ REST Assured contains two support modules for testing Spring Controllers using t
     1. [Interceptors](#interceptors)
     1. [Specifications](#specifications)
     1. [Resetting RestAssuredMockMvc](#resetting-restassuredmockmvc)
+    1. [Parallel tests with RestAssuredMockMvc](#parallel-tests-with-restassuredmockmvc)
     1. [Spring MVC Authentication](#spring-mvc-authentication)
         1. [Using Spring Security Test](#using-spring-security-test)
         1. [Injecting a User](#injecting-a-user)
@@ -24,6 +25,7 @@ REST Assured contains two support modules for testing Spring Controllers using t
     1. [Bootstrapping RestAssuredWebTestClient](#bootstrapping-restassuredwebtestclient)
     1. [Specifications](#spring-web-test-client-specifications)
     1. [Resetting RestAssuredWebTestClient](#resetting-restassuredwebtestclient)
+    1. [Parallel tests with RestAssuredWebTestClient](#parallel-tests-with-restassuredwebtestclient)
 1. [Common Spring Module Documentation](#common-spring-module-documentation)
     1. [Note on parameters](#note-on-parameters)
 
@@ -65,7 +67,6 @@ i.e. it's very similar to the standard REST Assured syntax. This makes it really
       <scope>test</scope>
 </dependency>
 ```
-Or [download](http://dl.bintray.com/johanhaleby/generic/spring-mock-mvc-7.0.0-RC1-dist.zip) it from the download page if you're not using Maven.
 
 ### Bootstrapping RestAssuredMockMvc ##
 
@@ -82,7 +83,7 @@ io.restassured.RestAssured.*
 io.restassured.matcher.RestAssuredMatchers.*
 ```
 
-Refer to [static import](#static-imports) section of the documentation for additional static imports.
+Refer to [static import](Usage#static-imports) section of the documentation for additional static imports.
 
 In order to start a test using RestAssuredMockMvc you need to initialize it with a either a set of Controllers, a MockMvc instance or a WebApplicationContext from Spring. You can do this for a single request as seen in the previous example:
 
@@ -230,7 +231,7 @@ given().interceptor(myInterceptor). ..
 ```
 
 ### <a name="specifications"></a> Spring Mock Mvc Specifications ###
-Just as with standard Rest Assured you can use [specifications](#specification_re-use) to allow for better re-use. Note that the request specification builder for RestAssuredMockMvc is called [MockMvcRequestSpecBuilder](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/specification/MockMvcRequestSpecBuilder.html). The same [ResponseSpecBuilder](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/builder/ResponseSpecBuilder.html) can be used in RestAssuredMockMvc as well though. Specifications can be defined statically as well just as with standard Rest Assured. For example:
+Just as with standard Rest Assured you can use [specifications](Usage#specification-re-use) to allow for better re-use. Note that the request specification builder for RestAssuredMockMvc is called [MockMvcRequestSpecBuilder](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/specification/MockMvcRequestSpecBuilder.html). The same [ResponseSpecBuilder](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/builder/ResponseSpecBuilder.html) can be used in RestAssuredMockMvc as well though. Specifications can be defined statically as well just as with standard Rest Assured. For example:
 ```java
 RestAssuredMockMvc.requestSpecification = new MockMvcRequestSpecBuilder().addQueryParam("name", "Johan").build();
 RestAssuredMockMvc.responseSpecification = new ResponseSpecBuilder().expectStatusCode(200).expectBody("content", equalTo("Hello, Johan!")).build();
@@ -243,8 +244,89 @@ then().
         body("id", equalTo(1));
 ```
 
+`MockMvcRequestSpecBuilder` doesn't copy the static settings of `RestAssuredMockMvc`, such as the MockMvc instance, `basePath`, `config`, `requestSpecification`, `responseSpecification`, `authentication`, `resultHandlers(..)` and `postProcessors(..)`. They're applied when the specification is used, for example with `given().spec(spec)`, as they are at that time, and what you set on the builder is applied on top. So the static result handlers and post processors run once, and the headers and cookies of the static request specification are sent once. Used with a [client](#parallel-tests-with-restassuredmockmvc), as in `given(client).spec(spec)`, the specification gets the settings of the client. Before REST Assured 7.0.0, the builder copied the static settings when it was created.
+
+A specification that you send on its own, such as `spec.get("/greeting")`, therefore doesn't get the static MockMvc instance. Set one on the builder, with `setMockMvc(..)`, `setStandaloneSetup(..)` or `setWebAppContextSetup(..)`:
+
+```java
+MockMvcRequestSpecification spec = new MockMvcRequestSpecBuilder().setMockMvc(mockMvc).addQueryParam("name", "Johan").build();
+
+spec.get("/greeting");
+```
+
+Without it, the request fails with "You haven't configured a MockMVC instance".
+
+Some builder methods compute something right away, with the config of the builder: `setBody(..)`, `setSessionId(..)`, `addParam(..)`, `addQueryParam(..)`, `addFormParam(..)`, `addAttribute(..)`, `addMultiPart(..)` and `addHeader(..)`. The config of the builder is the default one unless you call `setConfig(..)`, so if you changed the object mapper, session, param, multipart or header config in `RestAssuredMockMvc.config`, call `setConfig(RestAssuredMockMvc.config())` before those methods. `log(..)` on the builder takes its settings, such as the blacklisted headers, from the config of the request when it logs. See [Specifications and the static settings](Usage#specifications-and-the-static-settings) for more.
+
+Merging a specification doesn't add a header or cookie that's already there with the same value, or a multipart part, result handler or post processor that's already there. Sending a specification doesn't change it, so one specification can be sent several times, and each send gets its own logs.
+
 ### Resetting RestAssuredMockMvc ##
-If you've used any static configuration you can easily reset RestAssuredMockMvc to its default state by calling the `RestAssuredMockMvc.reset()` method.
+If you've used any static configuration you can easily reset RestAssuredMockMvc to its default state by calling the `RestAssuredMockMvc.reset()` method. It also unbinds the client that `RestAssuredMockMvc.useClient(..)` bound to the current thread.
+
+### Parallel tests with RestAssuredMockMvc ###
+The static settings of `RestAssuredMockMvc`, such as the MockMvc instance of `RestAssuredMockMvc.mockMvc(..)`, are shared by all threads. If tests that run in parallel need different settings, for example each its own MockMvc instance, bind a `RestAssuredMockMvcClient` with its own settings to the thread of each test. The test bodies stay the same:
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+class GreetingControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void useOwnMockMvc() {
+        RestAssuredMockMvc.useClient(RestAssuredMockMvcClient.builder().mockMvc(mockMvc).build());
+    }
+
+    @AfterEach
+    void unbindClient() {
+        RestAssuredMockMvc.resetClient();
+    }
+
+    @Test
+    void greets() {
+        given().
+                param("name", "Johan").
+        when().
+                get("/greeting").
+        then().
+                body("content", equalTo("Hello, Johan!"));
+    }
+}
+```
+
+While a client is bound, `given()`, `with()`, `when()` and the static methods that send a request, such as `get("/greeting")`, use the settings of the client on that thread. `RestAssuredMockMvc.resetClient()` unbinds the client. `RestAssuredMockMvc.reset()` also unbinds the client, but it resets the static settings for every thread, so in a parallel suite use `resetClient()`.
+
+To use a client for one request, name it with `given(client)`:
+
+```java
+RestAssuredMockMvcClient api = RestAssuredMockMvcClient.builder().standaloneSetup(new GreetingController()).basePath("/api").build();
+
+given(api).param("name", "John").when().get("/greeting").then().statusCode(200);
+```
+
+A client named in `given(client)` wins over the bound one, which wins over the static settings. The binding is for the current thread only and isn't inherited, so a request on another thread uses the static settings unless it names the client. See [Parallel tests](Usage#parallel-tests) for more about other threads and JUnit 5.
+
+`RestAssuredMockMvcClient.builder()` starts from the values that `RestAssuredMockMvc.reset()` sets. Its methods are named like the static fields and setters of `RestAssuredMockMvc`, without `set`: `mockMvc(..)`, `standaloneSetup(..)`, `webAppContextSetup(..)`, `basePath(..)`, `config(..)`, `resultHandlers(..)`, `postProcessors(..)`, `requestSpecification(..)`, `responseSpecification(..)`, `authentication(..)` and `enableLoggingOfRequestAndResponseIfValidationFails(..)`. `RestAssuredMockMvc.client()` creates a client from the current static settings, and `toBuilder()` gives a builder with the values of a client, which builds a new client:
+
+```java
+RestAssuredMockMvcClient admin = RestAssuredMockMvc.client().toBuilder().authentication(principalWithCredentials("admin", "secret")).build();
+```
+
+A client can't be changed once it's built, and can be used from many threads at once. A client built with `standaloneSetup(..)` or `webAppContextSetup(..)` creates its MockMvc instance at the first request, and its requests share it. Its result handlers and post processors are used by all its requests, so they must be thread safe. The responses of a client aren't validated with `RestAssured.rootPath` or `RestAssured.responseSpecification`, as those of the static settings are.
+
+With the [Kotlin extension module](Kotlin#kotlin-extension-module-for-spring-mockmvc), `Given(client) { }` names the client:
+
+```kotlin
+Given(api) {
+    param("name", "Johan")
+} When {
+    get("/greeting")
+} Then {
+    body("content", equalTo("Hello, Johan!"))
+}
+```
 
 ## Spring MVC Authentication ##
 Version `2.3.0` of `spring-mock-mvc` supports authentication. For example:
@@ -253,11 +335,11 @@ given().auth().principal(..). ..
 ```
 Some authentication methods require Spring Security to be on the classpath (optional). It's also possible to define authentication statically:
 ```java
-RestAssuredMockMvc.authentication = principal("username", "password");
+RestAssuredMockMvc.authentication = principalWithCredentials("username", "password");
 ```
-where the `principal` method is statically imported from [RestAssuredMockMvc](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/RestAssuredMockMvc.html). It's also possible to define an authentication scheme in a request builder:
+where the `principalWithCredentials` method is statically imported from [RestAssuredMockMvc](http://static.javadoc.io/io.restassured/spring-mock-mvc/7.0.0-RC1/io/restassured/module/mockmvc/RestAssuredMockMvc.html). It's also possible to define an authentication scheme in a request builder:
 ```java
-MockMvcRequestSpecification spec = new MockMvcRequestSpecBuilder.setAuth(principal("username", "password")).build();
+MockMvcRequestSpecification spec = new MockMvcRequestSpecBuilder().setAuth(principalWithCredentials("username", "password")).build();
 ```
 
 ### Using Spring Security Test ###
@@ -443,7 +525,6 @@ i.e. it's very similar to the standard REST Assured syntax. This makes it really
       <scope>test</scope>
 </dependency>
 ```
-Or [download](http://dl.bintray.com/johanhaleby/generic/spring-web-test-client-7.0.0-RC1-dist.zip) it from the download page if you're not using Maven.
 
 ### Bootstrapping RestAssuredWebTestClient ##
 
@@ -460,7 +541,7 @@ io.restassured.RestAssured.*
 io.restassured.matcher.RestAssuredMatchers.*
 ```
 
-Refer to [static import](#static-imports) section of the documentation for additional static imports.
+Refer to [static import](Usage#static-imports) section of the documentation for additional static imports.
 
 In order to start a test using RestAssuredWebTestClient you need to initialize it with a either a set of Controllers, a WebTestClient instance or a WebApplicationContext from Spring. You can do this for a single request as seen in the previous example:
 
@@ -485,7 +566,7 @@ then().
 ```
 
 ### Spring Web Test Client Specifications ###
-Just as with standard Rest Assured you can use [specifications](#specification_re-use) to allow for better re-use. Note that the request specification builder for RestAssuredWebTestClient is called [WebTestClientRequestSpecBuilder](http://static.javadoc.io/io.restassured/spring-web-test-client/7.0.0-RC1/io/restassured/module/webtestclient/specification/WebTestClientRequestSpecBuilder.html). The same [ResponseSpecBuilder](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/builder/ResponseSpecBuilder.html) can be used in RestAssuredWebTestClient as well though. Specifications can be defined statically as well just as with standard Rest Assured. For example:
+Just as with standard Rest Assured you can use [specifications](Usage#specification-re-use) to allow for better re-use. Note that the request specification builder for RestAssuredWebTestClient is called [WebTestClientRequestSpecBuilder](http://static.javadoc.io/io.restassured/spring-web-test-client/7.0.0-RC1/io/restassured/module/webtestclient/specification/WebTestClientRequestSpecBuilder.html). The same [ResponseSpecBuilder](http://static.javadoc.io/io.rest-assured/rest-assured/7.0.0-RC1/io/restassured/builder/ResponseSpecBuilder.html) can be used in RestAssuredWebTestClient as well though. Specifications can be defined statically as well just as with standard Rest Assured. For example:
 
 ```java
 RestAssuredWebTestClient.requestSpecification = new WebTestClientRequestSpecBuilder().addQueryParam("name", "Johan").build();
@@ -499,8 +580,53 @@ then().
         body("id", equalTo(1));
 ```
 
+As with RestAssuredMockMvc, `WebTestClientRequestSpecBuilder` doesn't copy the static settings of `RestAssuredWebTestClient`, such as the WebTestClient instance, `basePath`, `config`, `requestSpecification` and `responseSpecification`. They're applied when the specification is used, as they are at that time, or the settings of the [client](#parallel-tests-with-restassuredwebtestclient) with `given(client).spec(spec)`. A specification that you send on its own needs a WebTestClient instance of its own, set with `setWebTestClient(..)`, `setStandaloneSetup(..)` or `setWebAppContextSetup(..)`:
+
+```java
+WebTestClientRequestSpecification spec = new WebTestClientRequestSpecBuilder().setWebTestClient(webTestClient).addQueryParam("name", "Johan").build();
+
+spec.get("/greeting");
+```
+
+Without it, the request fails with "You haven't configured a WebTestClient instance". What the builder computes while building, such as the body of `setBody(..)`, uses the config of the builder, so call `setConfig(RestAssuredWebTestClient.config())` first if you changed the config statically. Merging doesn't add a header or cookie that's already there with the same value, and sending a specification doesn't change it. See [Spring Mock Mvc Specifications](#specifications) for the details, which are the same.
+
 ### Resetting RestAssuredWebTestClient ##
-If you've used any static configuration you can easily reset RestAssuredWebTestClient to its default state by calling the `RestAssuredWebTestClient.reset()` method.
+If you've used any static configuration you can easily reset RestAssuredWebTestClient to its default state by calling the `RestAssuredWebTestClient.reset()` method. It also unbinds the client that `RestAssuredWebTestClient.useClient(..)` bound to the current thread.
+
+### Parallel tests with RestAssuredWebTestClient ###
+As with [RestAssuredMockMvc](#parallel-tests-with-restassuredmockmvc), tests that run in parallel and need different settings can each bind a `RestAssuredWebTestClientClient` to their thread:
+
+```java
+@BeforeEach
+void useOwnWebTestClient() {
+    RestAssuredWebTestClient.useClient(RestAssuredWebTestClientClient.builder().webTestClient(webTestClient).build());
+}
+
+@AfterEach
+void unbindClient() {
+    RestAssuredWebTestClient.resetClient();
+}
+
+@Test
+void greets() {
+    given().
+            queryParam("name", "Johan").
+    when().
+            get("/greeting").
+    then().
+            body("content", equalTo("Hello, Johan!"));
+}
+```
+
+While a client is bound, `given()`, `with()` and the static methods that send a request use it on that thread, until `RestAssuredWebTestClient.resetClient()` unbinds it. `RestAssuredWebTestClient.reset()` also unbinds the client, but it resets the static settings for every thread, so in a parallel suite use `resetClient()`. `RestAssuredWebTestClient.given(client)` names a client for one request, and wins over the bound one:
+
+```java
+RestAssuredWebTestClientClient api = RestAssuredWebTestClientClient.builder().standaloneSetup(new GreetingController()).basePath("/api").build();
+
+given(api).queryParam("name", "John").when().get("/greeting").then().statusCode(200);
+```
+
+The builder has `webTestClient(..)`, `standaloneSetup(..)`, `webAppContextSetup(..)`, `applicationContextSetup(..)`, `basePath(..)`, `config(..)`, `requestSpecification(..)`, `responseSpecification(..)` and `enableLoggingOfRequestAndResponseIfValidationFails(..)`. `RestAssuredWebTestClient.client()` creates a client from the current static settings, and `toBuilder()` gives a builder with the values of a client. A client can't be changed once it's built, can be used from many threads at once, and its responses aren't validated with `RestAssured.rootPath` or `RestAssured.responseSpecification`. With the [Kotlin extension module](Kotlin#kotlin-extension-module-for-spring-webtest), `Given(client) { }` names the client.
 
 ## Common Spring Module Documentation ##
 

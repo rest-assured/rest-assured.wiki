@@ -89,11 +89,25 @@ Besides a more pleasing API for Kotlin developers it also has a couple of major 
 1. All failed expectations are reported at the same time
 2. Formatting the code in your IDE won't mess up indentation
 
+Since REST Assured 7.0.0, `Given(client) { }` starts a request with the settings of a [RestAssuredClient](Usage#restassuredclient) instead of the static settings, for example in [tests that run in parallel](Usage#parallel-tests) or for a second service:
+
+```kotlin
+val orders = RestAssuredClient.builder().port(8081).build()
+
+Given(orders) {
+    queryParam("status", "open")
+} When {
+    get("/orders")
+} Then {
+    statusCode(200)
+}
+```
+
 Note that the names of the extension functions are subject to change in the future (although it's probably not likely). You can read more about the rationale and benefits of the Kotlin API in [this](http://code.haleby.se/2019/09/06/rest-assured-in-kotlin/) blog post.
 
 ## Kotlin Extension Module for Spring MockMvc
 
-REST Assured 4.1.0 introduced Kotlin extension support for the [Spring MockMvc](#spring-mock-mvc-module) module. This allows one to write tests like this:
+REST Assured 4.1.0 introduced Kotlin extension support for the [Spring MockMvc](Spring#spring-mock-mvc-module) module. This allows one to write tests like this:
     
 ```kotlin
 class RestAssuredMockMvcKotlinExtensionsTest {
@@ -135,6 +149,20 @@ To use it depend on:
 ```
 
 and import the extension functions from the `io.restassured.module.mockmvc.kotlin.extensions` package.
+
+Since REST Assured 7.0.0, `Given(client) { }` starts a request with the settings of a `RestAssuredMockMvcClient` instead of the static settings (see [Parallel tests with RestAssuredMockMvc](Spring#parallel-tests-with-restassuredmockmvc)):
+
+```kotlin
+val client = RestAssuredMockMvcClient.builder().standaloneSetup(GreetingController()).build()
+
+Given(client) {
+    param("name", "Johan")
+} When {
+    get("/greeting")
+} Then {
+    body("content", Matchers.equalTo("Hello, Johan!"))
+}
+```
 
 ## Kotlin Extension Module for Spring WebTest
 
@@ -178,3 +206,17 @@ To use it, depend on:
 ```
 
 and import the extension functions from the `io.restassured.module.webtestclient.kotlin.extensions` package.
+
+Since REST Assured 7.0.0, `Given(client) { }` starts a request with the settings of a `RestAssuredWebTestClientClient` instead of the static settings (see [Parallel tests with RestAssuredWebTestClient](Spring#parallel-tests-with-restassuredwebtestclient)):
+
+```kotlin
+val client = RestAssuredWebTestClientClient.builder().webTestClient(webTestClient).build()
+
+Given(client) {
+    param("name", "Johan")
+} When {
+    get("/greeting")
+} Then {
+    body("content", Matchers.equalTo("Hello, Johan!"))
+}
+```
