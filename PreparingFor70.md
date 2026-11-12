@@ -1,8 +1,8 @@
 # Preparing for REST Assured 7.0 #
 
-REST Assured 7.0.0 removes Apache HttpClient 4 and Groovy from the default dependencies. It sends requests with the JDK's own HTTP client, and the path engine (GPath) becomes a dependency that you add yourself. REST Assured 6.3.0 adds a replacement for everything that 7.0.0 removes, so you can move your code over while it still compiles on 6.x. After that, upgrading to 7.0.0 is mostly a matter of changing the version and adding a dependency.
+REST Assured 7.0.0 removes Apache HttpClient 4 and Groovy from the default dependencies. It sends requests with the JDK's own HTTP client, and the path engine (GPath) becomes a dependency that you add yourself. REST Assured 7.0.0-RC1 adds a replacement for everything that 7.0.0 removes, so you can move your code over while it still compiles on 6.x. After that, upgrading to 7.0.0 is mostly a matter of changing the version and adding a dependency.
 
-This page lists what to change on 6.3.0. Most of it can be done automatically with the [OpenRewrite recipe](#let-openrewrite-do-it).
+This page lists what to change on 7.0.0-RC1. Most of it can be done automatically with the [OpenRewrite recipe](#let-openrewrite-do-it).
 
 ## Contents
 1. [Let OpenRewrite do it](#let-openrewrite-do-it)
@@ -21,7 +21,7 @@ With Maven, run this in your project:
 
 ```bash
 mvn -U org.openrewrite.maven:rewrite-maven-plugin:run \
-  -Drewrite.recipeArtifactCoordinates=io.rest-assured:rest-assured-openrewrite:6.3.0 \
+  -Drewrite.recipeArtifactCoordinates=io.rest-assured:rest-assured-openrewrite:7.0.0-RC1 \
   -Drewrite.activeRecipes=io.restassured.MigrateRestAssured6Deprecations
 ```
 
@@ -37,7 +37,7 @@ rewrite {
 }
 
 dependencies {
-    rewrite("io.rest-assured:rest-assured-openrewrite:6.3.0")
+    rewrite("io.rest-assured:rest-assured-openrewrite:7.0.0-RC1")
 }
 ```
 
@@ -45,18 +45,18 @@ Then run `gradle rewriteRun`. Review the changes with `git diff` before you comm
 
 ## Use the new artifact names
 
-In 7.0.0, `json-path` and `xml-path` are renamed to `json-path-gpath` and `xml-path-gpath`. From 6.3.0 you can use the new names already. In 6.x they resolve to `json-path` and `xml-path`, so nothing changes until you upgrade:
+In 7.0.0, `json-path` and `xml-path` are renamed to `json-path-gpath` and `xml-path-gpath`. From 7.0.0-RC1 you can use the new names already. In 6.x they resolve to `json-path` and `xml-path`, so nothing changes until you upgrade:
 
 ```xml
 <dependency>
     <groupId>io.rest-assured</groupId>
     <artifactId>json-path-gpath</artifactId>
-    <version>6.3.0</version>
+    <version>7.0.0-RC1</version>
     <scope>test</scope>
 </dependency>
 ```
 
-Gradle: `testImplementation("io.rest-assured:json-path-gpath:6.3.0")`.
+Gradle: `testImplementation("io.rest-assured:json-path-gpath:7.0.0-RC1")`.
 
 Maven prints a warning that `json-path-gpath` has been relocated to `json-path`. That's expected in 6.x. In 7.0.0 you need `json-path-gpath` (and `xml-path-gpath` if you assert on XML or HTML) to keep using paths such as `body("lotto.lottoId", equalTo(5))`, `path(..)` and `jsonPath()` as before.
 
@@ -122,7 +122,7 @@ Host names are verified strictly with an `SSLContext`, as before. Use `allowAllH
 
 ## Custom authentication schemes
 
-In 7.0.0, an `AuthenticationScheme` gets an `AuthenticationContext` instead of the `HTTPBuilder`, which exposes HttpClient 4. From 6.3.0, implement `ContextAuthenticationScheme` instead:
+In 7.0.0, an `AuthenticationScheme` gets an `AuthenticationContext` instead of the `HTTPBuilder`, which exposes HttpClient 4. From 7.0.0-RC1, implement `ContextAuthenticationScheme` instead:
 
 ```java
 // Before
