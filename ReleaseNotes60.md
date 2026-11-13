@@ -1,20 +1,17 @@
+> **This page has moved to [rest-assured.io/release-notes/6-0/](https://rest-assured.io/release-notes/6-0/).** The headings below link to where each section is now.
+
 # Release Notes for REST Assured 6.0.0 #
 
+Moved to [rest-assured.io/release-notes/6-0/](https://rest-assured.io/release-notes/6-0/).
+
 ## Contents
-1. [Highlights](#highlights)
-1. [Other Changes](#other-changes)
+
+Moved to [rest-assured.io/release-notes/6-0/](https://rest-assured.io/release-notes/6-0/).
 
 ## Highlights
-* REST Assured now requires Java 17+
-* REST Assured now uses Groovy 5.x. While this shouldn't impact the way REST Assured works in a negative way, it required non-trivial changes under the hood to make it work.
-* Support for Spring 7.x in for both the [MockMvc](https://github.com/rest-assured/rest-assured/wiki/Spring#spring-mock-mvc-module) and [WebTestClient](https://github.com/rest-assured/rest-assured/wiki/Spring#spring-web-test-client-module). The minimum Spring version must be 5.3+ (previously, 5.1 was required).
-* Support for Jackson 3
-* Support for Yasson 3 (3 is now the minimum required version)
-* Support for Johnzon 2 (2 is now the minimum required version)
 
+Moved to [rest-assured.io/release-notes/6-0/#highlights](https://rest-assured.io/release-notes/6-0/#highlights).
 
 ## Other changes ##
-* Migrate json-path fully to Java, bypass GroovyShell for evaluation. This resolved some hairy memory leaks in certain situations.
-* Stop resetting ResponseParserRegistrar during build
 
-See [change log](https://github.com/rest-assured/rest-assured/raw/master/changelog.txt) for more details.
+Moved to [rest-assured.io/release-notes/6-0/#other-changes](https://rest-assured.io/release-notes/6-0/#other-changes).

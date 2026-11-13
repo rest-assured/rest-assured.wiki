@@ -1,207 +1,41 @@
+> **This page has moved to [rest-assured.io/docs/modules/](https://rest-assured.io/docs/modules/).** The headings below link to where each section is now.
+
 # Which module do I need #
 
-REST Assured is split into modules. Every test project needs `rest-assured`. What else you add depends on what your tests do. All modules have the group id `io.rest-assured`, and they must all have the same version, so [keep the versions in line](#keep-the-versions-in-line).
+Moved to [rest-assured.io/docs/modules/](https://rest-assured.io/docs/modules/).
 
 ## Contents
-1. [Always](#always)
-1. [Paths](#paths)
-1. [HTTP client](#http-client)
-1. [Frameworks and languages](#frameworks-and-languages)
-1. [Others](#others)
-1. [Keep the versions in line](#keep-the-versions-in-line)
-1. [Spring Boot](#spring-boot)
-1. [Typical setups](#typical-setups)
+
+Moved to [rest-assured.io/docs/modules/](https://rest-assured.io/docs/modules/).
 
 ## Always
 
-`rest-assured` is the DSL: `given()`, `when()` and `then()`, status codes, headers, cookies, object mapping, authentication, logging and specifications. It brings `rest-assured-common`, which the other modules share, and `http-client-jdk`, the default HTTP client.
-
-Maven:
-```xml
-<dependency>
-    <groupId>io.rest-assured</groupId>
-    <artifactId>rest-assured</artifactId>
-    <version>7.0.0-RC1</version>
-    <scope>test</scope>
-</dependency>
-```
-
-Gradle:
-```kotlin
-testImplementation("io.rest-assured:rest-assured:7.0.0-RC1")
-```
+Moved to [rest-assured.io/docs/modules/#always](https://rest-assured.io/docs/modules/#always).
 
 ## Paths
 
-`rest-assured` has no path engine. Add one if your tests use paths:
-
-| You use | You need |
-|---|---|
-| A GPath path on a JSON body, such as `body("lotto.lottoId", ..)`, `path(..)`, `extract().path(..)` and `rootPath(..)`, or `jsonPath()` and `JsonPath` | `json-path-gpath` |
-| A path on an XML or HTML body, or `xmlPath()`, `htmlPath()` and `XmlPath` | `xml-path-gpath` |
-| A JSONPath path on a JSON body, such as `body("$.store.book[?(@.price < 10)].title", ..)` | `json-path-jayway` |
-| Anything else, such as `statusCode(..)`, headers, cookies, `body(containsString(..))`, `hasXPath(..)`, JSON Schema validation or `as(Greeting.class)` | Nothing |
-
-GPath is the path syntax REST Assured has always used, and the one on the [usage](Usage) pages. `json-path-gpath` and `xml-path-gpath` depend on Groovy. `json-path-jayway` evaluates [JSONPath](https://www.rfc-editor.org/rfc/rfc9535) with Jayway JsonPath, for JSON only, and doesn't need Groovy. With both `json-path-gpath` and `json-path-jayway` on the classpath, REST Assured uses GPath unless you pick Jayway. See [Path engines](Usage#path-engines) in the usage guide and in the [release notes](ReleaseNotes70#path-engines).
-
-Before 7.0.0, `json-path-gpath` and `xml-path-gpath` were called `json-path` and `xml-path`, and `rest-assured` included them.
+Moved to [rest-assured.io/docs/modules/#paths](https://rest-assured.io/docs/modules/#paths).
 
 ## HTTP client
 
-| Module | When |
-|---|---|
-| `http-client-jdk` | The default. It sends the requests with the JDK's `java.net.http.HttpClient` and needs nothing else. `rest-assured` depends on it, so you don't add it yourself |
-| `http-client-apache5` | When you need what the JDK client can't do: the `Host`, `Connection` or `Upgrade` headers, NTLM authentication, TLS to the proxy or a Basic proxy login for an HTTPS request. Or when your tests depend on how Apache HttpClient 4 behaved in REST Assured 6, such as the response headers in the order and case the server sent them. It brings Apache HttpClient 5 |
-
-With `http-client-apache5` on the classpath, REST Assured uses it. See [Picking the client](ReleaseNotes70#picking-the-client) for how to choose, and [The HTTP client](ReleaseNotes70#the-http-client) for how the two clients differ.
+Moved to [rest-assured.io/docs/modules/#http-client](https://rest-assured.io/docs/modules/#http-client).
 
 ## Frameworks and languages
 
-| Module | For |
-|---|---|
-| `spring-mock-mvc` | Testing Spring MVC controllers with `RestAssuredMockMvc`, see [Spring](Spring#spring-mock-mvc-module) |
-| `spring-web-test-client` | Testing Spring WebFlux controllers with `RestAssuredWebTestClient`, see [Spring](Spring#spring-web-test-client-module) |
-| `spring-mock-mvc-kotlin-extensions` and `spring-web-test-client-kotlin-extensions` | `Given { }`, `When { }` and `Then { }` for the Spring modules in Kotlin, see [Kotlin](Kotlin#kotlin-extension-module-for-spring-mockmvc) |
-| `kotlin-extensions` | `Given { }`, `When { }` and `Then { }` in Kotlin 2.2 or later, see [Kotlin](Kotlin#kotlin-extension-module) |
-| `scala-extensions` | `Given(..)`, `When(..)` and `Then(..)` in Scala 3, see [Scala](Scala#scala-extension-module) |
-| `scala-support` | `Then()` instead of `then()` in Scala 2.13, see [Scala](Scala#scala-support-module) |
-| `json-schema-validator` | Validating a JSON body against a JSON Schema, see [JSON Schema validation](Usage#json-schema-validation). It brings Jackson 3. For draft-03 schemas, also add `com.github.java-json-tools:json-schema-validator`, see [The java-json-tools validator](Usage#the-java-json-tools-validator) |
-
-The Spring modules are built and tested on Spring Framework 7, and also tested on Spring Framework 6.2 (Spring Boot 3.5).
-
-The Spring modules don't bring Spring itself, so add `spring-test` and `spring-webmvc` or `spring-webflux` yourself. A Spring Boot project usually has them already. Like `rest-assured`, the Spring, Kotlin and Scala modules have no path engine, so add one of the [path engines](#paths) if your tests use paths.
+Moved to [rest-assured.io/docs/modules/#frameworks-and-languages](https://rest-assured.io/docs/modules/#frameworks-and-languages).
 
 ## Others
 
-| Module | What it is |
-|---|---|
-| `rest-assured-bom` | A BOM that manages the versions of all modules, see [Keep the versions in line](#keep-the-versions-in-line) |
-| `rest-assured-all` | `rest-assured-common`, `json-path-gpath` and `xml-path-gpath` in one jar, for use next to `rest-assured`. Use it instead of `json-path-gpath` and `xml-path-gpath` if they give you [split package](https://www.logicbig.com/tutorials/core-java-tutorial/modules/split-packages.html) problems with the Java module system. It depends on Groovy |
-| `rest-assured-openrewrite` | The OpenRewrite recipes that move your code to 7.0. Give it to the OpenRewrite plugin, never add it as a dependency, see [Let OpenRewrite do it](ReleaseNotes70#let-openrewrite-do-it) |
-| `json-path` and `xml-path` | Relocations to `json-path-gpath` and `xml-path-gpath`, so a build that uses the old names keeps working. They're removed in REST Assured 8.0.0 |
-| `spring-commons` | Code that the Spring modules share. They bring it, so you don't add it yourself |
+Moved to [rest-assured.io/docs/modules/#others](https://rest-assured.io/docs/modules/#others).
 
 ## Keep the versions in line
 
-Every REST Assured module must have the same version as `rest-assured`. Import `rest-assured-bom`, and then leave the versions out of the REST Assured dependencies.
-
-Maven:
-```xml
-<dependencyManagement>
-    <dependencies>
-        <dependency>
-            <groupId>io.rest-assured</groupId>
-            <artifactId>rest-assured-bom</artifactId>
-            <version>7.0.0-RC1</version>
-            <type>pom</type>
-            <scope>import</scope>
-        </dependency>
-    </dependencies>
-</dependencyManagement>
-
-<dependencies>
-    <dependency>
-        <groupId>io.rest-assured</groupId>
-        <artifactId>rest-assured</artifactId>
-        <scope>test</scope>
-    </dependency>
-    <dependency>
-        <groupId>io.rest-assured</groupId>
-        <artifactId>json-path-gpath</artifactId>
-        <scope>test</scope>
-    </dependency>
-</dependencies>
-```
-
-Gradle (Kotlin DSL):
-```kotlin
-dependencies {
-    testImplementation(platform("io.rest-assured:rest-assured-bom:7.0.0-RC1"))
-    testImplementation("io.rest-assured:rest-assured")
-    testImplementation("io.rest-assured:json-path-gpath")
-}
-```
-
-Gradle (Groovy DSL):
-```groovy
-dependencies {
-    testImplementation platform('io.rest-assured:rest-assured-bom:7.0.0-RC1')
-    testImplementation 'io.rest-assured:rest-assured'
-    testImplementation 'io.rest-assured:json-path-gpath'
-}
-```
-
-REST Assured checks that `rest-assured-common`, the path engines and the HTTP client modules have the same major and minor version as `rest-assured`, and fails with a message such as:
-
-```
-java.lang.IllegalStateException: io.rest-assured:json-path-gpath 7.0.0 doesn't match REST Assured 7.1.0. Use one version for all REST Assured artifacts, for example by importing io.rest-assured:rest-assured-bom.
-```
-
-A different patch version only logs that message as a warning.
+Moved to [rest-assured.io/docs/modules/#keep-the-versions-in-line](https://rest-assured.io/docs/modules/#keep-the-versions-in-line).
 
 ## Spring Boot
 
-Spring Boot 3 manages REST Assured. Set the `rest-assured.version` property. Spring Boot 3.5 imports `rest-assured-bom` at that version, so it applies to every REST Assured module:
-
-```xml
-<properties>
-    <rest-assured.version>7.0.0-RC1</rest-assured.version>
-</properties>
-```
-
-With Gradle and the Spring dependency management plugin: `ext["rest-assured.version"] = "7.0.0-RC1"` in `build.gradle.kts`. Don't set a version on the REST Assured dependencies themselves, or Spring Boot keeps the other modules on its own version. See [Spring Boot 3](ReleaseNotes70#spring-boot-3).
-
-Spring Boot 4 doesn't manage REST Assured. Import `rest-assured-bom` as [above](#keep-the-versions-in-line), or set the version on each REST Assured dependency. See [Spring Boot 4](ReleaseNotes70#spring-boot-4).
+Moved to [rest-assured.io/docs/modules/#spring-boot](https://rest-assured.io/docs/modules/#spring-boot).
 
 ## Typical setups
 
-Tests of a JSON API, with Maven:
-```xml
-<dependency>
-    <groupId>io.rest-assured</groupId>
-    <artifactId>rest-assured</artifactId>
-    <version>7.0.0-RC1</version>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>io.rest-assured</groupId>
-    <artifactId>json-path-gpath</artifactId>
-    <version>7.0.0-RC1</version>
-    <scope>test</scope>
-</dependency>
-```
-
-Tests of an API that answers in JSON and XML, with Gradle:
-```kotlin
-dependencies {
-    testImplementation(platform("io.rest-assured:rest-assured-bom:7.0.0-RC1"))
-    testImplementation("io.rest-assured:rest-assured")
-    testImplementation("io.rest-assured:json-path-gpath")
-    testImplementation("io.rest-assured:xml-path-gpath")
-}
-```
-
-Spring Boot 4 with MockMvc, with Maven. Import `rest-assured-bom` as [above](#keep-the-versions-in-line), then:
-```xml
-<dependency>
-    <groupId>io.rest-assured</groupId>
-    <artifactId>spring-mock-mvc</artifactId>
-    <scope>test</scope>
-</dependency>
-<dependency>
-    <groupId>io.rest-assured</groupId>
-    <artifactId>json-path-gpath</artifactId>
-    <scope>test</scope>
-</dependency>
-```
-
-Kotlin, with Gradle:
-```kotlin
-dependencies {
-    testImplementation(platform("io.rest-assured:rest-assured-bom:7.0.0-RC1"))
-    testImplementation("io.rest-assured:kotlin-extensions")
-    testImplementation("io.rest-assured:json-path-gpath")
-}
-```
-
-`spring-mock-mvc` and `kotlin-extensions` bring `rest-assured`, so you don't add it yourself.
+Moved to [rest-assured.io/docs/modules/#typical-setups](https://rest-assured.io/docs/modules/#typical-setups).

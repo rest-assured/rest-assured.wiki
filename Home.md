@@ -1,12 +1,1 @@
-![REST Assured](https://github.com/jayway/rest-assured/raw/master/rest-assured-logo-green.png)
-
-* [Getting Started](GettingStarted)
-* [Which module do I need](Modules)
-* [Downloads](Downloads)
-* [Usage Guide (Main)](Usage) ([Legacy documentation](Usage_Legacy) (prior to v2.0))
-* [Usage Guide (Spring)](Spring)
-* [Usage Guide (Kotlin)](Kotlin)
-* [Release Notes](ReleaseNotes) ([Change Log](https://raw.githubusercontent.com/jayway/rest-assured/master/changelog.txt))
-* [Snapshot dependencies](snapshot)
-* [FAQ](FAQ)
-* [Support](http://groups.google.com/group/rest-assured) (google group/mailing list)
+> **This page has moved to [rest-assured.io/docs/](https://rest-assured.io/docs/).** The headings below link to where each section is now.

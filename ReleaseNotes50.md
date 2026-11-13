@@ -1,14 +1,17 @@
+> **This page has moved to [rest-assured.io/release-notes/5-0/](https://rest-assured.io/release-notes/5-0/).** The headings below link to where each section is now.
+
 # Release Notes for REST Assured 5.0.0 #
 
+Moved to [rest-assured.io/release-notes/5-0/](https://rest-assured.io/release-notes/5-0/).
+
 ## Contents
-1. [Highlights](#highlights)
-1. [Minor Changes](#minor-changes)
+
+Moved to [rest-assured.io/release-notes/5-0/](https://rest-assured.io/release-notes/5-0/).
 
 ## Highlights
-* REST Assured now uses Groovy 4.x. While this shouldn't impact the way REST Assured works, it required non-trivial changes under the hood to make it work.
+
+Moved to [rest-assured.io/release-notes/5-0/#highlights](https://rest-assured.io/release-notes/5-0/#highlights).
 
 ## Minor changes ##
-* Using Jackson 2.13
-* Fixed bug in bom-file generation, the example projects are now excluded.
 
-See [change log](https://github.com/rest-assured/rest-assured/raw/master/changelog.txt) for more details.
+Moved to [rest-assured.io/release-notes/5-0/#minor-changes](https://rest-assured.io/release-notes/5-0/#minor-changes).
